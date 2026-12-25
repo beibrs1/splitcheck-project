@@ -30,6 +30,7 @@ interface RatesRepository {
     val refreshState: StateFlow<RefreshState>
     fun observeRates(): Flow<RatesSnapshot>
     suspend fun refresh(): RatesError?
+    suspend fun forceRefresh(): RatesError? = refresh()
     suspend fun setManualRate(currency: String, ratePerUsd: BigDecimal)
 }
 
