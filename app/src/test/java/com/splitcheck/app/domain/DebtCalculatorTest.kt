@@ -1,5 +1,7 @@
 package com.splitcheck.app.domain
 
+import kotlin.random.Random
+import com.splitcheck.app.domain.model.Share
 import com.splitcheck.app.domain.model.Debt
 import com.splitcheck.app.domain.model.Expense
 import org.junit.Assert.assertEquals
@@ -132,5 +134,57 @@ class DebtCalculatorTest {
             createdAt = 0,
             shares = SplitCalculator.split(total, participants),
         )
+    }
+
+    @Test
+    fun settlementClearsBalanceAndIsNotCountedAsDebt() {
+        val dinner = expense(payer = me, amount = "100.00", currency = "USD", participants = listOf(me, anna))
+        val payback = Expense(
+            id = 0, title = "payback", amount = BigDecimal("50.00"), currency = "USD", payerId = anna, createdAt = 0,
+            shares = listOf(Share(me, BigDecimal("50.00"))), isSettlement = true,
+        )
+
+        val summary = DebtCalculator.calculate(listOf(dinner, payback), rates, "USD")
+
+        assertTrue(summary.debts.isEmpty())
+        assertEquals(0, summary.balances.getValue(me).signum())
+        assertEquals(1, summary.rawDebtsCount)
+    }
+
+    @Test
+    fun randomGroupsSettleCorrectly() {
+        val random = Random(7)
+        repeat(300) {
+            val people = (1L..random.nextLong(2, 8)).toList()
+            val expenses = List(random.nextInt(1, 10)) {
+                val participants = people.shuffled(random).take(random.nextInt(1, people.size + 1))
+                expense(
+                    payer = people.random(random),
+                    amount = BigDecimal(random.nextLong(1, 1_000_000)).movePointLeft(2).toPlainString(),
+                    currency = listOf("USD", "EUR", "RUB").random(random),
+                    participants = participants,
+                )
+            }
+
+            val summary = DebtCalculator.calculate(expenses, rates, "EUR")
+
+            assertEquals(0, summary.balances.values.fold(BigDecimal.ZERO, BigDecimal::add).signum())
+            assertTrue(summary.debts.size <= people.size - 1)
+            assertTrue(summary.debts.all { it.fromId != it.toId && it.amount.signum() > 0 })
+            assertEquals(summary, DebtCalculator.calculate(expenses, rates, "EUR"))
+            val credit = summary.balances.values.filter { it.signum() > 0 }.fold(BigDecimal.ZERO, BigDecimal::add)
+            assertEquals(0, credit.compareTo(summary.debts.fold(BigDecimal.ZERO) { acc, d -> acc + d.amount }))
+        }
+    }
+
+    @Test
+    fun unknownCurrencyDoesNotBreakOtherDebts() {
+        val known = expense(payer = me, amount = "10.00", currency = "USD", participants = listOf(me, anna))
+        val unknown = expense(payer = anna, amount = "99.00", currency = "XYZ", participants = listOf(me, anna))
+
+        val summary = DebtCalculator.calculate(listOf(known, unknown), rates, "USD")
+
+        assertEquals(listOf(Debt(anna, me, BigDecimal("5.00"))), summary.debts)
+        assertEquals(setOf("XYZ"), summary.missingCurrencies)
     }
 }

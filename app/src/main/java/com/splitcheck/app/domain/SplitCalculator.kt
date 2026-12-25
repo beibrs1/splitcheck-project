@@ -1,93 +1,87 @@
 package com.splitcheck.app.domain
 
 import com.splitcheck.app.domain.model.Share
+import com.splitcheck.app.domain.model.SplitError
+import com.splitcheck.app.domain.model.SplitException
 import java.math.BigDecimal
 import java.math.RoundingMode
 
 object SplitCalculator {
     const val SCALE = 2
     private val CENT = BigDecimal.ONE.movePointLeft(SCALE)
+    private val HUNDRED = BigDecimal("100")
+    private const val REMAINDER_SCALE = 20
 
     fun calculateTotalWithTip(baseAmount: BigDecimal, tipPercent: BigDecimal): BigDecimal {
         if (tipPercent.signum() <= 0) return baseAmount.setScale(SCALE, RoundingMode.HALF_UP)
         val tip = baseAmount.multiply(tipPercent)
-            .divide(BigDecimal("100"), SCALE, RoundingMode.HALF_UP)
+            .divide(HUNDRED, SCALE, RoundingMode.HALF_UP)
         return (baseAmount + tip).setScale(SCALE, RoundingMode.HALF_UP)
     }
 
     fun split(total: BigDecimal, participantIds: List<Long>): List<Share> {
-        require(participantIds.isNotEmpty()) { "Нужен хотя бы один участник" }
-        require(participantIds.distinct().size == participantIds.size) { "Участники повторяются" }
-        require(total.signum() > 0) { "Сумма должна быть больше нуля" }
-        require(total.stripTrailingZeros().scale() <= SCALE) { "Не больше двух знаков после запятой" }
-
-        val exactTotal = total.setScale(SCALE, RoundingMode.HALF_UP)
-        val count = participantIds.size.toBigDecimal()
-        val base = exactTotal.divide(count, SCALE, RoundingMode.DOWN)
-        val extraCents = (exactTotal - base * count).divide(CENT).intValueExact()
-
-        return participantIds.mapIndexed { index, friendId ->
-            Share(friendId, if (index < extraCents) base + CENT else base)
-        }
+        ensure(participantIds.isNotEmpty(), SplitError.NoParticipants)
+        ensure(participantIds.distinct().size == participantIds.size, SplitError.DuplicateParticipants)
+        val exactTotal = validTotal(total)
+        return allocate(exactTotal, participantIds.map { it to BigDecimal.ONE })
     }
 
     fun splitExact(total: BigDecimal, customAmounts: Map<Long, BigDecimal>): List<Share> {
-        require(total.signum() > 0) { "Сумма должна быть больше нуля" }
-        require(total.stripTrailingZeros().scale() <= SCALE) { "Не больше двух знаков после запятой" }
-        require(customAmounts.isNotEmpty()) { "Участники не заданы" }
-        require(customAmounts.values.all { it.signum() >= 0 && it.stripTrailingZeros().scale() <= SCALE }) { "Суммы должны быть неотрицательными и не более 2 знаков" }
+        val exactTotal = validTotal(total)
+        ensure(customAmounts.isNotEmpty(), SplitError.NoParticipants)
+        ensure(customAmounts.values.all { it.signum() >= 0 }, SplitError.NegativeValue)
+        ensure(customAmounts.values.all { it.hasAtMostTwoDecimals() }, SplitError.TooManyDecimals)
 
-        val exactTotal = total.setScale(SCALE, RoundingMode.HALF_UP)
-        val sum = customAmounts.values.fold(BigDecimal.ZERO, BigDecimal::add).setScale(SCALE, RoundingMode.HALF_UP)
-        require(sum.compareTo(exactTotal) == 0) { "Сумма долей не равна итоговому чеку" }
-        return customAmounts.map { (friendId, amount) -> Share(friendId, amount.setScale(SCALE, RoundingMode.HALF_UP)) }
+        val sum = customAmounts.values.fold(BigDecimal.ZERO, BigDecimal::add)
+        ensure(sum.compareTo(exactTotal) == 0, SplitError.SharesNotEqualTotal)
+        return customAmounts.map { (friendId, amount) -> Share(friendId, amount.setScale(SCALE, RoundingMode.UNNECESSARY)) }
     }
 
     fun splitPercentage(total: BigDecimal, percentages: Map<Long, BigDecimal>): List<Share> {
-        require(total.signum() > 0) { "Сумма должна быть больше нуля" }
-        require(total.stripTrailingZeros().scale() <= SCALE) { "Не больше двух знаков после запятой" }
-        require(percentages.isNotEmpty()) { "Участники не заданы" }
-        require(percentages.values.all { it.signum() >= 0 }) { "Проценты не могут быть отрицательными" }
+        val exactTotal = validTotal(total)
+        ensure(percentages.isNotEmpty(), SplitError.NoParticipants)
+        ensure(percentages.values.all { it.signum() >= 0 }, SplitError.NegativeValue)
 
         val totalPct = percentages.values.fold(BigDecimal.ZERO, BigDecimal::add)
-        require(totalPct.compareTo(BigDecimal("100")) == 0) { "Сумма процентов должна быть равна 100%" }
-
-        val exactTotal = total.setScale(SCALE, RoundingMode.HALF_UP)
-        val shares = percentages.mapValues { (_, pct) ->
-            exactTotal.multiply(pct).divide(BigDecimal("100"), SCALE, RoundingMode.DOWN)
-        }.toMutableMap()
-
-        val allocated = shares.values.fold(BigDecimal.ZERO, BigDecimal::add)
-        val residualCents = (exactTotal - allocated).divide(CENT).intValueExact()
-
-        val orderedKeys = percentages.keys.toList()
-        return orderedKeys.mapIndexed { index, friendId ->
-            val base = shares.getValue(friendId)
-            Share(friendId, if (index < residualCents) base + CENT else base)
-        }
+        ensure(totalPct.compareTo(HUNDRED) == 0, SplitError.PercentNot100)
+        return allocate(exactTotal, percentages.toList())
     }
 
     fun splitParts(total: BigDecimal, parts: Map<Long, BigDecimal>): List<Share> {
-        require(total.signum() > 0) { "Сумма должна быть больше нуля" }
-        require(total.stripTrailingZeros().scale() <= SCALE) { "Не больше двух знаков после запятой" }
-        require(parts.isNotEmpty()) { "Участники не заданы" }
-        require(parts.values.all { it.signum() >= 0 }) { "Доли не могут быть отрицательными" }
+        val exactTotal = validTotal(total)
+        ensure(parts.isNotEmpty(), SplitError.NoParticipants)
+        ensure(parts.values.all { it.signum() >= 0 }, SplitError.NegativeValue)
 
         val totalParts = parts.values.fold(BigDecimal.ZERO, BigDecimal::add)
-        require(totalParts.signum() > 0) { "Сумма долей должна быть больше 0" }
+        ensure(totalParts.signum() > 0, SplitError.ZeroParts)
+        return allocate(exactTotal, parts.toList())
+    }
 
-        val exactTotal = total.setScale(SCALE, RoundingMode.HALF_UP)
-        val shares = parts.mapValues { (_, part) ->
-            exactTotal.multiply(part).divide(totalParts, SCALE, RoundingMode.DOWN)
-        }.toMutableMap()
+    private fun validTotal(total: BigDecimal): BigDecimal {
+        ensure(total.signum() > 0, SplitError.NonPositiveTotal)
+        ensure(total.hasAtMostTwoDecimals(), SplitError.TooManyDecimals)
+        return total.setScale(SCALE, RoundingMode.UNNECESSARY)
+    }
 
-        val allocated = shares.values.fold(BigDecimal.ZERO, BigDecimal::add)
-        val residualCents = (exactTotal - allocated).divide(CENT).intValueExact()
+    private fun allocate(total: BigDecimal, weights: List<Pair<Long, BigDecimal>>): List<Share> {
+        val weightSum = weights.fold(BigDecimal.ZERO) { sum, (_, weight) -> sum + weight }
+        val exact = weights.map { (_, weight) -> total.multiply(weight).divide(weightSum, REMAINDER_SCALE, RoundingMode.DOWN) }
+        val floors = exact.map { it.setScale(SCALE, RoundingMode.DOWN) }
+        val leftoverCents = (total - floors.fold(BigDecimal.ZERO, BigDecimal::add)).divide(CENT).intValueExact()
 
-        val orderedKeys = parts.keys.toList()
-        return orderedKeys.mapIndexed { index, friendId ->
-            val base = shares.getValue(friendId)
-            Share(friendId, if (index < residualCents) base + CENT else base)
+        val luckyIndexes = exact.indices
+            .sortedWith(compareByDescending<Int> { exact[it] - floors[it] }.thenBy { it })
+            .take(leftoverCents)
+            .toSet()
+
+        return weights.mapIndexed { index, (friendId, _) ->
+            Share(friendId, if (index in luckyIndexes) floors[index] + CENT else floors[index])
         }
+    }
+
+    private fun BigDecimal.hasAtMostTwoDecimals() = stripTrailingZeros().scale() <= SCALE
+
+    private fun ensure(condition: Boolean, error: SplitError) {
+        if (!condition) throw SplitException(error)
     }
 }

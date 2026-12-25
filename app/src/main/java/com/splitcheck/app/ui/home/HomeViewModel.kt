@@ -107,7 +107,7 @@ class HomeViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     init {
-        refreshRates()
+        viewModelScope.launch { ratesRepository.refresh() }
     }
 
     val currentLanguage: StateFlow<String> = settingsRepository.appLanguage
@@ -127,7 +127,7 @@ class HomeViewModel(
     fun onFriendSelect(friendId: Long?) { _selectedFriendId.value = friendId }
 
     fun refreshRates() {
-        viewModelScope.launch { ratesRepository.refresh() }
+        viewModelScope.launch { ratesRepository.forceRefresh() }
     }
 
     fun retry() {
@@ -138,16 +138,17 @@ class HomeViewModel(
     fun deleteExpense(expenseId: Long) {
         val expense = latestExpenses.firstOrNull { it.id == expenseId } ?: return
         viewModelScope.launch {
-            expenseRepository.deleteExpense(expenseId)
-            lastDeleted = expense
-            _deletedTitle.value = expense.title
+            runCatching { expenseRepository.deleteExpense(expenseId) }.onSuccess {
+                lastDeleted = expense
+                _deletedTitle.value = expense.title
+            }
         }
     }
 
     fun undoDelete() {
         val expense = lastDeleted ?: return
         lastDeleted = null
-        viewModelScope.launch { expenseRepository.addExpense(expense.toNewExpense()) }
+        viewModelScope.launch { runCatching { expenseRepository.addExpense(expense.toNewExpense()) } }
     }
 
     fun deletedMessageShown() {
