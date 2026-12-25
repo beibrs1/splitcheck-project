@@ -2,6 +2,7 @@ package com.splitcheck.app.data.repository
 
 import com.splitcheck.app.data.local.dao.RateDao
 import com.splitcheck.app.data.local.entity.RateEntity
+import com.splitcheck.app.data.remote.InMemoryRatesUpdateSchedule
 import com.splitcheck.app.data.remote.RatesApi
 import com.splitcheck.app.domain.model.RatesError
 import com.splitcheck.app.domain.model.RefreshState
@@ -26,12 +27,17 @@ class RatesRepositoryTest {
 
     private lateinit var server: MockWebServer
     private lateinit var dao: FakeRateDao
+    private lateinit var schedule: InMemoryRatesUpdateSchedule
     private lateinit var repository: RatesRepositoryImpl
+    private var now = 42L
+    private val pauses = mutableListOf<Long>()
+    private var connectionProblems = 0
 
     @Before
     fun setUp() {
         server = MockWebServer().apply { start() }
         dao = FakeRateDao()
+        schedule = InMemoryRatesUpdateSchedule()
         val client = OkHttpClient.Builder()
             .readTimeout(500, TimeUnit.MILLISECONDS)
             .callTimeout(2, TimeUnit.SECONDS)
@@ -39,7 +45,10 @@ class RatesRepositoryTest {
         repository = RatesRepositoryImpl(
             api = RatesApi.create(server.url("/").toString(), client),
             rateDao = dao,
-            clock = { 42L },
+            clock = { now },
+            schedule = schedule,
+            pause = { pauses += it },
+            onConnectionProblem = { connectionProblems++ },
         )
     }
 
@@ -64,11 +73,13 @@ class RatesRepositoryTest {
     }
 
     @Test
-    fun serverErrorIsReported() = runTest {
-        server.enqueue(MockResponse().setResponseCode(503))
+    fun serverErrorIsReportedAfterTwoRetries() = runTest {
+        repeat(3) { server.enqueue(MockResponse().setResponseCode(503)) }
 
         assertEquals(RatesError.Server(503), repository.refresh())
         assertEquals(RefreshState.Failed(RatesError.Server(503)), repository.refreshState.value)
+        assertEquals(3, server.requestCount)
+        assertEquals(listOf(1_000L, 3_000L), pauses)
     }
 
     @Test
@@ -76,6 +87,7 @@ class RatesRepositoryTest {
         server.enqueue(json("""{"result":"error","error-type":"unsupported-code"}"""))
 
         assertEquals(RatesError.Server(null), repository.refresh())
+        assertEquals(1, server.requestCount)
     }
 
     @Test
@@ -107,10 +119,12 @@ class RatesRepositoryTest {
     }
 
     @Test
-    fun timeoutIsReported() = runTest {
-        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+    fun timeoutIsReportedAfterRetries() = runTest {
+        repeat(3) { server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)) }
 
         assertEquals(RatesError.Timeout, repository.refresh())
+        assertEquals(3, server.requestCount)
+        assertEquals(1, connectionProblems)
     }
 
     @Test
@@ -118,13 +132,15 @@ class RatesRepositoryTest {
         server.shutdown()
 
         assertEquals(RatesError.NoNetwork, repository.refresh())
+        assertTrue(pauses.isEmpty())
+        assertEquals(1, connectionProblems)
     }
 
     @Test
     fun failedRefreshKeepsCachedRates() = runTest {
         server.enqueue(json(SUCCESS_BODY))
         repository.refresh()
-        server.enqueue(MockResponse().setResponseCode(500))
+        repeat(3) { server.enqueue(MockResponse().setResponseCode(500)) }
 
         val error = repository.refresh()
 
@@ -150,6 +166,117 @@ class RatesRepositoryTest {
         repository.refresh()
 
         assertEquals(42L, repository.observeRates().first().updatedAt)
+    }
+
+    @Test
+    fun freshCacheSkipsNetwork() = runTest {
+        server.enqueue(json(SCHEDULED_BODY))
+        repository.refresh()
+
+        assertNull(repository.refresh())
+        assertEquals(1, server.requestCount)
+        assertEquals(1_798_070_551_000L, schedule.nextUpdateAt)
+        assertEquals(RefreshState.Idle, repository.refreshState.value)
+    }
+
+    @Test
+    fun forceRefreshIgnoresFreshCache() = runTest {
+        server.enqueue(json(SCHEDULED_BODY))
+        server.enqueue(json(SCHEDULED_BODY))
+        repository.refresh()
+
+        assertNull(repository.forceRefresh())
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun staleCacheGoesToNetwork() = runTest {
+        server.enqueue(json(SCHEDULED_BODY))
+        server.enqueue(json(SCHEDULED_BODY))
+        repository.refresh()
+        now = 1_798_070_551_000L
+
+        repository.refresh()
+
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun scheduleWithoutCacheStillLoads() = runTest {
+        schedule.nextUpdateAt = Long.MAX_VALUE
+        server.enqueue(json(SUCCESS_BODY))
+
+        assertNull(repository.refresh())
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun serverRecoversAfterOneRetry() = runTest {
+        server.enqueue(MockResponse().setResponseCode(503))
+        server.enqueue(json(SUCCESS_BODY))
+
+        assertNull(repository.refresh())
+        assertEquals(listOf(1_000L), pauses)
+        assertEquals(BigDecimal("0.8571"), repository.observeRates().first().perUsd["EUR"])
+    }
+
+    @Test
+    fun tooManyRequestsWaitsForRetryAfter() = runTest {
+        server.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After", "2"))
+        server.enqueue(json(SUCCESS_BODY))
+
+        assertNull(repository.refresh())
+        assertEquals(listOf(2_000L), pauses)
+    }
+
+    @Test
+    fun longRetryAfterIsCapped() = runTest {
+        server.enqueue(MockResponse().setResponseCode(503).setHeader("Retry-After", "3600"))
+        server.enqueue(json(SUCCESS_BODY))
+
+        repository.refresh()
+
+        assertEquals(listOf(RatesRepositoryImpl.MAX_RETRY_AFTER_MS), pauses)
+    }
+
+    @Test
+    fun brokenResponseIsNotRetried() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("{not json"))
+
+        assertEquals(RatesError.EmptyResponse, repository.refresh())
+        assertEquals(1, server.requestCount)
+        assertTrue(pauses.isEmpty())
+        assertEquals(0, connectionProblems)
+    }
+
+    @Test
+    fun junkRatesAreFiltered() = runTest {
+        server.enqueue(
+            json(
+                """{"result":"success","base_code":"USD","rates":
+                {"USD":1,"KZT":470.5,"EUR":0,"RUB":-5,"GBP":"abc","JPY":null,"kgs":89,"CNY":"7.1"}}""",
+            ),
+        )
+
+        assertNull(repository.refresh())
+        assertEquals(setOf("USD", "KZT"), repository.observeRates().first().perUsd.keys)
+    }
+
+    @Test
+    fun onlyJunkRatesMeanEmptyResponse() = runTest {
+        server.enqueue(json("""{"result":"success","rates":{"USD":0,"EUR":"x"}}"""))
+
+        assertEquals(RatesError.EmptyResponse, repository.refresh())
+    }
+
+    @Test
+    fun wrongBaseCodeIsRejectedAndCacheKept() = runTest {
+        server.enqueue(json(SUCCESS_BODY))
+        repository.refresh()
+        server.enqueue(json("""{"result":"success","base_code":"EUR","rates":{"USD":1.17,"EUR":1}}"""))
+
+        assertEquals(RatesError.MissingCurrency("USD"), repository.forceRefresh())
+        assertEquals(BigDecimal("0.8571"), repository.observeRates().first().perUsd["EUR"])
     }
 
     private fun json(body: String) = MockResponse()
@@ -180,6 +307,16 @@ class RatesRepositoryTest {
               "time_last_update_unix": 1797984151,
               "base_code": "USD",
               "rates": { "USD": 1, "EUR": 0.8571, "RUB": 78.95 }
+            }
+        """
+
+        const val SCHEDULED_BODY = """
+            {
+              "result": "success",
+              "time_last_update_unix": 1797984151,
+              "time_next_update_unix": 1798070551,
+              "base_code": "USD",
+              "rates": { "USD": 1, "EUR": 0.8571, "KZT": 470.5 }
             }
         """
     }
