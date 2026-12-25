@@ -5,6 +5,8 @@ import com.splitcheck.app.data.local.entity.ExpenseEntity
 import com.splitcheck.app.data.local.entity.ExpenseShareEntity
 import com.splitcheck.app.domain.model.Expense
 import com.splitcheck.app.domain.model.NewExpense
+import com.splitcheck.app.domain.model.SplitError
+import com.splitcheck.app.domain.model.SplitException
 import com.splitcheck.app.domain.repository.ExpenseRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -22,8 +24,7 @@ class ExpenseRepositoryImpl(
         expenseDao.getExpenseById(expenseId)?.toDomain()
 
     override suspend fun addExpense(expense: NewExpense): Long {
-        val sharesTotal = expense.shares.fold(BigDecimal.ZERO) { sum, share -> sum + share.amount }
-        require(sharesTotal.compareTo(expense.amount) == 0) { "Сумма долей не равна сумме траты" }
+        requireSharesMatch(expense)
 
         return expenseDao.insertWithShares(
             ExpenseEntity(
@@ -40,8 +41,7 @@ class ExpenseRepositoryImpl(
     }
 
     override suspend fun updateExpense(expenseId: Long, expense: NewExpense) {
-        val sharesTotal = expense.shares.fold(BigDecimal.ZERO) { sum, share -> sum + share.amount }
-        require(sharesTotal.compareTo(expense.amount) == 0) { "Сумма долей не равна сумме траты" }
+        requireSharesMatch(expense)
 
         val existing = expenseDao.getExpenseById(expenseId) ?: return
         expenseDao.updateWithShares(
@@ -61,4 +61,11 @@ class ExpenseRepositoryImpl(
     }
 
     override suspend fun deleteExpense(expenseId: Long) = expenseDao.delete(expenseId)
+
+    private fun requireSharesMatch(expense: NewExpense) {
+        if (expense.shares.isEmpty()) throw SplitException(SplitError.NoParticipants)
+        if (expense.amount.signum() <= 0) throw SplitException(SplitError.NonPositiveTotal)
+        val sharesTotal = expense.shares.fold(BigDecimal.ZERO) { sum, share -> sum + share.amount }
+        if (sharesTotal.compareTo(expense.amount) != 0) throw SplitException(SplitError.SharesNotEqualTotal)
+    }
 }

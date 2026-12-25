@@ -58,4 +58,22 @@ class CurrencyConverterTest {
         assertNull(converter.convert(BigDecimal("1"), "RUB", "GBP"))
         assertFalse(converter.canConvert("GBP", "RUB"))
     }
+
+    @Test
+    fun zeroOrNegativeRateIsTreatedAsMissing() {
+        val broken = CurrencyConverter(mapOf("USD" to BigDecimal.ONE, "KZT" to BigDecimal.ZERO, "EUR" to BigDecimal("-1")))
+
+        assertNull(broken.convert(BigDecimal("10"), "KZT", "USD"))
+        assertNull(broken.convert(BigDecimal("10"), "USD", "EUR"))
+        assertFalse(broken.canConvert("USD", "KZT"))
+    }
+
+    @Test
+    fun roundTripKeepsAmountAfterFinalRounding() {
+        val kzt = CurrencyConverter(mapOf("USD" to BigDecimal.ONE, "KZT" to BigDecimal("470.53"), "EUR" to BigDecimal("0.8571")))
+        val there = kzt.convert(BigDecimal("12345.67"), "KZT", "EUR")!!
+        val back = kzt.convert(there, "EUR", "KZT")!!
+
+        assertEquals(BigDecimal("12345.67"), back.setScale(2, RoundingMode.HALF_UP))
+    }
 }

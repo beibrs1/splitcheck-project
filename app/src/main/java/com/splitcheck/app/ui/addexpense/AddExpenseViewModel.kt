@@ -9,6 +9,8 @@ import com.splitcheck.app.domain.model.Category
 import com.splitcheck.app.domain.model.Friend
 import com.splitcheck.app.domain.model.NewExpense
 import com.splitcheck.app.domain.model.Share
+import com.splitcheck.app.domain.model.SplitError
+import com.splitcheck.app.domain.model.SplitException
 import com.splitcheck.app.domain.repository.ExpenseRepository
 import com.splitcheck.app.domain.repository.FriendRepository
 import com.splitcheck.app.domain.repository.RatesRepository
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
+import java.math.RoundingMode
 
 enum class SplitMode { EQUAL, EXACT, PERCENTAGE, PARTS }
 
@@ -45,6 +48,7 @@ data class AddExpenseUiState(
     val amountError: Boolean = false,
     val participantsError: Boolean = false,
     val customError: Boolean = false,
+    val splitError: SplitError? = null,
     val preview: List<Share> = emptyList(),
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false,
@@ -72,16 +76,16 @@ class AddExpenseViewModel(
 
     fun onTitleChange(title: String) = _uiState.update { it.copy(title = title, titleError = false) }
 
-    fun onAmountChange(text: String) = updateForm { it.copy(amountText = text, amountError = false) }
+    fun onAmountChange(text: String) = updateForm { it.copy(amountText = text, amountError = false, splitError = null) }
 
     fun onTipPercentChange(percentText: String) = updateForm { it.copy(tipPercentText = percentText) }
 
-    fun onSplitModeChange(mode: SplitMode) = updateForm { it.copy(splitMode = mode, customError = false) }
+    fun onSplitModeChange(mode: SplitMode) = updateForm { it.copy(splitMode = mode, customError = false, splitError = null) }
 
     fun onCustomInputChange(friendId: Long, value: String) = updateForm { state ->
         val updated = state.customInputs.toMutableMap()
         updated[friendId] = value
-        state.copy(customInputs = updated, customError = false)
+        state.copy(customInputs = updated, customError = false, splitError = null)
     }
 
     fun onCurrencyChange(currency: String) = _uiState.update { it.copy(currency = currency) }
@@ -92,7 +96,7 @@ class AddExpenseViewModel(
 
     fun onParticipantToggle(friendId: Long) = updateForm { state ->
         val ids = if (friendId in state.participantIds) state.participantIds - friendId else state.participantIds + friendId
-        state.copy(participantIds = ids, participantsError = false)
+        state.copy(participantIds = ids, participantsError = false, splitError = null)
     }
 
     fun save() {
@@ -102,13 +106,16 @@ class AddExpenseViewModel(
         val finalAmount = baseAmount?.let { SplitCalculator.calculateTotalWithTip(it, tipPct) }
         val participants = orderedParticipants(state)
 
+        var splitError: SplitError? = null
         val shares = try {
             calculateShares(state, finalAmount, participants)
-        } catch (e: Exception) {
+        } catch (e: SplitException) {
+            splitError = e.error
             null
         }
 
         val errors = state.copy(
+            splitError = splitError.takeIf { baseAmount != null && participants.isNotEmpty() },
             titleError = state.title.isBlank(),
             amountError = baseAmount == null,
             participantsError = participants.isEmpty(),
@@ -137,7 +144,12 @@ class AddExpenseViewModel(
                 }
             }
             _uiState.update {
-                it.copy(isSaving = false, saved = result.isSuccess, saveFailed = result.isFailure)
+                it.copy(
+                    isSaving = false,
+                    saved = result.isSuccess,
+                    saveFailed = result.isFailure,
+                    splitError = (result.exceptionOrNull() as? SplitException)?.error,
+                )
             }
         }
     }
@@ -166,6 +178,8 @@ class AddExpenseViewModel(
                                 category = existing.category,
                                 payerId = existing.payerId,
                                 participantIds = existing.shares.map { it.friendId }.toSet(),
+                                splitMode = if (isEqualSplit(existing.amount, existing.shares)) SplitMode.EQUAL else SplitMode.EXACT,
+                                customInputs = existing.shares.associate { it.friendId to it.amount.toPlainString() },
                             )
                         } else {
                             state.copy(
@@ -190,7 +204,7 @@ class AddExpenseViewModel(
         val participants = orderedParticipants(next)
         val shares = try {
             calculateShares(next, finalAmount, participants)
-        } catch (e: Exception) {
+        } catch (e: SplitException) {
             emptyList()
         }
         next.copy(
@@ -226,6 +240,12 @@ class AddExpenseViewModel(
                 SplitCalculator.splitParts(finalAmount, map)
             }
         }
+    }
+
+    private fun isEqualSplit(amount: BigDecimal, shares: List<Share>): Boolean {
+        val equal = runCatching { SplitCalculator.split(amount, shares.map { it.friendId }) }.getOrNull() ?: return false
+        fun List<Share>.amounts() = map { it.amount.setScale(SplitCalculator.SCALE, RoundingMode.HALF_UP) }.sorted()
+        return equal.amounts() == shares.amounts()
     }
 
     private fun orderedParticipants(state: AddExpenseUiState): List<Long> =

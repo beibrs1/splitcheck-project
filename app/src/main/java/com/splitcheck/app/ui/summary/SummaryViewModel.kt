@@ -1,5 +1,6 @@
 package com.splitcheck.app.ui.summary
 
+import com.splitcheck.app.domain.ShareLabels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.splitcheck.app.domain.Currencies
@@ -53,6 +54,7 @@ data class SummaryUiState(
     val paymentDetails: String = "",
     val rawDebtsCount: Int = 0,
     val optimizedDebtsCount: Int = 0,
+    val manualRateCurrency: String? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -64,6 +66,7 @@ class SummaryViewModel(
 ) : ViewModel() {
 
     private val reloadTrigger = MutableStateFlow(0)
+    private var latestRates: Set<String> = emptySet()
 
     val uiState: StateFlow<SummaryUiState> = reloadTrigger
         .flatMapLatest {
@@ -82,15 +85,18 @@ class SummaryViewModel(
 
     fun updatePaymentDetails(details: String) = settingsRepository.setPaymentDetails(details)
 
-    fun setManualRate(rateText: String) {
-        val rate = rateText.replace(',', '.').toBigDecimalOrNull() ?: return
+    fun setManualRate(rateText: String) = setManualRate(uiState.value.currency, rateText)
+
+    fun setManualRate(currency: String, rateText: String) {
+        val rate = rateText.trim().replace(',', '.').toBigDecimalOrNull()?.takeIf { it.signum() > 0 } ?: return
         viewModelScope.launch {
-            ratesRepository.setManualRate(uiState.value.currency, rate)
+            if (BASE_CURRENCY !in latestRates) ratesRepository.setManualRate(BASE_CURRENCY, BigDecimal.ONE)
+            ratesRepository.setManualRate(currency, rate)
         }
     }
 
     fun refreshRates() {
-        viewModelScope.launch { ratesRepository.refresh() }
+        viewModelScope.launch { ratesRepository.forceRefresh() }
     }
 
     fun retry() {
@@ -107,6 +113,25 @@ class SummaryViewModel(
         }
     }
 
+    fun shareText(labels: ShareLabels, meName: String): String {
+        val state = uiState.value
+        val names = buildMap {
+            state.debts.forEach { row ->
+                put(row.fromId, if (row.iOwe) meName else row.fromName)
+                put(row.toId, if (row.involvesMe && !row.iOwe) meName else row.toName)
+            }
+        }
+        return ShareTextBuilder.build(
+            debts = state.debts.map { Debt(it.fromId, it.toId, it.amount) },
+            namesById = names,
+            currency = state.currency,
+            ratesDate = state.rates.updatedAt?.let(::formatDateTime),
+            paymentDetails = state.paymentDetails,
+            rawDebtsCount = state.rawDebtsCount,
+            labels = labels,
+        )
+    }
+
     private fun buildState(
         friends: List<Friend>,
         expenses: List<Expense>,
@@ -115,6 +140,7 @@ class SummaryViewModel(
         currency: String,
         paymentDetails: String,
     ): SummaryUiState {
+        latestRates = rates.perUsd.keys
         val summary = DebtCalculator.calculate(expenses, CurrencyConverter(rates.perUsd), currency)
         val names = friends.associate { it.id to it.name }
         val meId = friends.firstOrNull { it.isMe }?.id
@@ -141,6 +167,8 @@ class SummaryViewModel(
             paymentDetails = paymentDetails,
             rawDebtsCount = summary.rawDebtsCount,
             optimizedDebtsCount = summary.debts.size,
+            manualRateCurrency = if (summary.missingCurrencies.isEmpty()) null
+            else (summary.missingCurrencies.sorted() + currency).firstOrNull { it !in rates.perUsd && it != BASE_CURRENCY },
             shareText = ShareTextBuilder.build(
                 debts = summary.debts,
                 namesById = names,
@@ -152,3 +180,5 @@ class SummaryViewModel(
         )
     }
 }
+
+private const val BASE_CURRENCY = "USD"

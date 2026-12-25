@@ -27,7 +27,7 @@ object DebtCalculator {
             for (share in expense.shares) {
                 val owed = converter.convert(share.amount, expense.currency, targetCurrency)!!
                 exactBalances.merge(share.friendId, owed.negate(), BigDecimal::add)
-                if (share.friendId != expense.payerId && owed.signum() > 0) {
+                if (!expense.isSettlement && share.friendId != expense.payerId && owed.signum() > 0) {
                     rawDebts += Debt(share.friendId, expense.payerId, owed.setScale(SplitCalculator.SCALE, RoundingMode.HALF_UP))
                 }
             }
