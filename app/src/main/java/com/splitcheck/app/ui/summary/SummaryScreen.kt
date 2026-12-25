@@ -1,0 +1,245 @@
+package com.splitcheck.app.ui.summary
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.splitcheck.app.R
+import com.splitcheck.app.ui.common.appViewModel
+import com.splitcheck.app.ui.components.AnimatedAmount
+import com.splitcheck.app.ui.components.Avatar
+import com.splitcheck.app.ui.components.CurrencyChip
+import com.splitcheck.app.ui.components.CurrencySheet
+import com.splitcheck.app.ui.components.DashedDivider
+import com.splitcheck.app.ui.components.EmptyView
+import com.splitcheck.app.ui.components.ErrorView
+import com.splitcheck.app.ui.components.LoadingView
+import com.splitcheck.app.ui.components.RatesErrorBanner
+import com.splitcheck.app.ui.components.RatesFooter
+import com.splitcheck.app.ui.components.ReceiptCard
+import com.splitcheck.app.ui.components.SoftCard
+import com.splitcheck.app.ui.components.readableWidth
+import com.splitcheck.app.ui.theme.AmountStyles
+import com.splitcheck.app.ui.theme.Coral
+import com.splitcheck.app.ui.theme.Ink
+import com.splitcheck.app.ui.theme.InkSoft
+import com.splitcheck.app.ui.theme.Lime
+import com.splitcheck.app.ui.theme.Line
+import com.splitcheck.app.ui.theme.Mint
+import com.splitcheck.app.ui.theme.Night
+import com.splitcheck.app.ui.theme.SectionLabel
+import com.splitcheck.app.ui.theme.Violet
+
+@Composable
+fun SummaryScreen() {
+    val viewModel = appViewModel { SummaryViewModel(it.friendRepository, it.expenseRepository, it.ratesRepository, it.settingsRepository) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        when {
+            state.isLoading -> LoadingView()
+            state.loadFailed -> ErrorView(stringResource(R.string.error_load), viewModel::retry)
+            state.hasExpenses && state.rates.updatedAt == null && state.missingCurrencies.isNotEmpty() ->
+                ErrorView(stringResource(R.string.summary_no_rates), viewModel::retry)
+            else -> SummaryContent(state, viewModel)
+        }
+    }
+}
+
+@Composable
+private fun SummaryContent(state: SummaryUiState, viewModel: SummaryViewModel) {
+    val context = LocalContext.current
+    val chooserTitle = stringResource(R.string.summary_share_chooser)
+    val settlementTitle = stringResource(R.string.summary_settlement_title)
+    var currencySheet by rememberSaveable { mutableStateOf(false) }
+    val appear = remember { MutableTransitionState(false).apply { targetState = true } }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(horizontal = 18.dp)
+            .padding(top = 16.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(Modifier.readableWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.summary_title), style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.summary_subtitle), color = InkSoft)
+            }
+            CurrencyChip(state.currency, onClick = { currencySheet = true })
+        }
+
+        RatesErrorBanner(state.rates, state.missingCurrencies, viewModel::refreshRates, Modifier.readableWidth())
+
+        if (!state.hasExpenses) {
+            SoftCard(Modifier.readableWidth()) {
+                EmptyView("🧮", stringResource(R.string.summary_empty_title), stringResource(R.string.summary_empty_hint))
+            }
+            return@Column
+        }
+
+        AnimatedVisibility(
+            visibleState = appear,
+            enter = slideInVertically(tween(650)) { it / 2 } + expandVertically(tween(650)) + fadeIn(tween(650)),
+            modifier = Modifier.readableWidth(),
+        ) {
+            ReceiptCard(Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.summary_receipt), style = SectionLabel.copy(letterSpacing = 3.sp), modifier = Modifier.align(Alignment.CenterHorizontally))
+                Spacer(Modifier.height(12.dp))
+                if (state.rawDebtsCount > state.optimizedDebtsCount && state.optimizedDebtsCount > 0) {
+                    Text(
+                        stringResource(R.string.summary_optimization_desc, state.rawDebtsCount, state.optimizedDebtsCount),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Violet,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
+                    )
+                }
+                Text(stringResource(R.string.summary_my_balance), color = InkSoft, modifier = Modifier.align(Alignment.CenterHorizontally))
+                val sign = state.myBalance.signum()
+                AnimatedAmount(
+                    amount = state.myBalance,
+                    currency = state.currency,
+                    style = AmountStyles.Large,
+                    color = when { sign > 0 -> Mint; sign < 0 -> Coral; else -> Ink },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+                DashedDivider()
+                if (state.debts.isEmpty()) {
+                    Text(
+                        stringResource(R.string.summary_settled),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp),
+                    )
+                }
+                state.debts.forEachIndexed { index, debt ->
+                    if (index > 0) DashedDivider()
+                    DebtLine(debt, state.currency, onSettle = { viewModel.settle(debt, settlementTitle) })
+                }
+                DashedDivider()
+                RatesFooter(state.rates)
+            }
+        }
+
+        SoftCard(Modifier.readableWidth()) {
+            Text(stringResource(R.string.summary_payment_details), style = SectionLabel)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = state.paymentDetails,
+                onValueChange = viewModel::updatePaymentDetails,
+                placeholder = { Text(stringResource(R.string.summary_payment_details_hint)) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = Line,
+                    focusedBorderColor = Violet,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        if (state.debts.isNotEmpty()) {
+            Button(
+                onClick = { shareSummary(context, state.shareText, chooserTitle) },
+                colors = ButtonDefaults.buttonColors(containerColor = Night, contentColor = Lime),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.readableWidth().height(58.dp),
+            ) {
+                Icon(Icons.Filled.Share, contentDescription = null)
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.summary_share), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+
+    if (currencySheet) {
+        CurrencySheet(
+            selected = state.currency,
+            currencies = state.currencies,
+            onSelect = {
+                viewModel.selectCurrency(it)
+                currencySheet = false
+            },
+            onDismiss = { currencySheet = false },
+        )
+    }
+}
+
+@Composable
+private fun DebtLine(debt: DebtRow, currency: String, onSettle: () -> Unit) {
+    val color = when {
+        !debt.involvesMe -> Ink
+        debt.iOwe -> Coral
+        else -> Mint
+    }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Avatar(debt.fromName, size = 36.dp)
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = InkSoft, modifier = Modifier.padding(horizontal = 6.dp))
+            Avatar(debt.toName, size = 36.dp)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                "${debt.fromName} → ${debt.toName}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            AnimatedAmount(debt.amount, currency, AmountStyles.Row.copy(fontSize = AmountStyles.Large.fontSize * 0.7f), color, Modifier.weight(1f))
+            TextButton(
+                onClick = onSettle,
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                modifier = Modifier.background(Violet.copy(alpha = 0.10f), CircleShape),
+            ) { Text(stringResource(R.string.summary_settle), color = Violet, fontWeight = FontWeight.Bold) }
+        }
+    }
+}

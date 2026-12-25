@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SplitCheck</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_friends">Friends</string>
+    <string name="nav_summary">Summary</string>
+
+    <string name="retry">Retry</string>
+    <string name="error_title">Something went wrong</string>
+    <string name="error_load">Failed to load data. Please try again.</string>
+
+    <string name="rates_updated">Rate from %1$s</string>
+    <string name="rates_never_loaded">Rates not loaded yet</string>
+    <string name="rates_source_prefix">Source: </string>
+    <string name="rates_source">Rates By Exchange Rate API</string>
+    <string name="rates_using_cached">Showing last rate from %1$s</string>
+    <string name="rates_missing_currencies">No rate for: %1$s — these expenses are not yet included</string>
+    <string name="rates_error_timeout">Rates server did not respond in time</string>
+    <string name="rates_error_network">No internet connection</string>
+    <string name="rates_error_server">Rates server error (%1$s)</string>
+    <string name="rates_error_empty">Rates server returned empty response</string>
+    <string name="rates_error_missing">Server response lacks currency %1$s</string>
+
+    <string name="currency_pick">Select currency</string>
+    <string name="currency_title">Currency</string>
+    <string name="currency_search">Search: tenge, USD, EUR…</string>
+
+    <string name="category_food">Food</string>
+    <string name="category_cafe">Cafe</string>
+    <string name="category_transport">Transport</string>
+    <string name="category_home">Home</string>
+    <string name="category_shopping">Shopping</string>
+    <string name="category_fun">Fun</string>
+    <string name="category_travel">Travel</string>
+    <string name="category_other">Other</string>
+
+    <string name="home_greeting">Hello 👋</string>
+    <string name="home_subtitle">Company shared budget</string>
+    <string name="home_balance">Your balance</string>
+    <string name="home_owed_to_me">Owed to you</string>
+    <string name="home_i_owe">You owe</string>
+    <string name="home_settled">All settled</string>
+    <string name="home_total_spent">Total spent</string>
+    <string name="home_friends_count">Friends</string>
+    <string name="home_stats">Where money goes</string>
+    <string name="home_expenses">Expenses</string>
+    <string name="home_add_expense">Add expense</string>
+    <string name="home_empty_title">No expenses yet</string>
+    <string name="home_empty_hint">Tap \"Add expense\" to split the first bill</string>
+    <string name="home_today">Today</string>
+    <string name="home_yesterday">Yesterday</string>
+    <string name="home_paid_by">%1$s paid</string>
+    <string name="home_settlement">%1$s → %2$s · debt settlement</string>
+    <string name="home_deleted">Expense \"%1$s\" deleted</string>
+    <string name="home_undo">Undo</string>
+    <plurals name="participants">
+        <item quantity="one">%d participant</item>
+        <item quantity="other">%d participants</item>
+    </plurals>
+
+    <string name="detail_paid">Paid by</string>
+    <string name="detail_shares">Who owes what</string>
+    <string name="detail_delete">Delete expense</string>
+
+    <string name="add_title">New expense</string>
+    <string name="back">Back</string>
+    <string name="add_amount_hint">0</string>
+    <string name="add_name">Title, e.g. \"Dinner\"</string>
+    <string name="add_name_error">Enter a title</string>
+    <string name="add_amount_error">Amount must be greater than zero, max 2 decimals</string>
+    <string name="add_category">Category</string>
+    <string name="add_payer">Paid by</string>
+    <string name="add_participants">Split between</string>
+    <string name="add_participants_error">Select at least one participant</string>
+    <string name="add_preview">Each</string>
+    <string name="add_save">Save expense</string>
+    <string name="add_save_error">Failed to save expense</string>
+    <string name="add_only_me">Add friends on the \"Friends\" tab to split expenses with them</string>
+
+    <string name="friends_title">Friends</string>
+    <string name="friends_subtitle">Balance of each in %1$s</string>
+    <string name="friends_name">Friend\'s name</string>
+    <string name="friends_name_error">Enter a name</string>
+    <string name="friends_add">Add</string>
+    <string name="friends_delete">Delete %1$s</string>
+    <string name="friends_me">It\'s you</string>
+    <string name="friends_owed">owes them</string>
+    <string name="friends_owes">owes</string>
+    <string name="friends_even">settled up</string>
+    <string name="friends_empty_title">No friends yet</string>
+    <string name="friends_empty_hint">Add people you share expenses with</string>
+    <string name="friends_in_use">Cannot delete: friend is involved in expenses</string>
+    <string name="friends_save_error">Failed to save changes</string>
+
+    <string name="summary_title">Summary</string>
+    <string name="summary_subtitle">Who transfers how much to whom</string>
+    <string name="summary_receipt">SETTLEMENT RECEIPT</string>
+    <string name="summary_my_balance">My balance</string>
+    <string name="summary_settled">Everyone is settled 🎉</string>
+    <string name="summary_settle">Settle up</string>
+    <string name="summary_settlement_title">Debt repayment</string>
+    <string name="summary_empty_title">Nothing to calculate</string>
+    <string name="summary_empty_hint">Add an expense — who owes what will appear here</string>
+    <string name="summary_share">Share summary</string>
+    <string name="summary_share_chooser">Share summary</string>
+    <string name="summary_no_rates">No currency rates for conversion. Connect to the internet and retry.</string>
+
+    <string name="add_tip_title">Service fee / tip</string>
+    <string name="add_tip_none">None</string>
+    <string name="add_total_with_tip">Total with tip: %1$s</string>
+    <string name="add_split_mode">Split mode</string>
+    <string name="add_split_equal">Equal</string>
+    <string name="add_split_exact">Amounts</string>
+    <string name="add_split_pct">%</string>
+    <string name="add_split_parts">Parts</string>
+    <string name="home_search">Search by title or name…</string>
+    <string name="summary_optimization_title">Debt optimization</string>
+    <string name="summary_optimization_desc">Without optimization: %1$d transfers → Optimized: %2$d transfers</string>
+    <string name="summary_payment_details">Transfer details</string>
+    <string name="summary_payment_details_hint">E.g. Kaspi / Halyk +7 (707) 123-45-67</string>
+    <string name="summary_manual_rate">Set rate manually</string>
+    <string name="summary_manual_rate_title">Rate of %1$s to USD</string>
+    <string name="summary_share_image">Share receipt image</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+</resources>

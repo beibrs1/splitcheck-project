@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SplitCheck" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper_background</item>
+    </style>
+
+    <color name="paper_background">#F6F4F9</color>
+    <color name="icon_background">#1A172B</color>
+</resources>

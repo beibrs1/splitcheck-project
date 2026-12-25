@@ -1,0 +1,127 @@
+<resources>
+    <string name="app_name">SplitCheck</string>
+
+    <string name="nav_home">Басты бет</string>
+    <string name="nav_friends">Достар</string>
+    <string name="nav_summary">Қорытынды</string>
+
+    <string name="retry">Қайталау</string>
+    <string name="error_title">Қате орын алды</string>
+    <string name="error_load">Деректерді жүктеу мүмкін болмады. Қайталап көріңіз.</string>
+
+    <string name="rates_updated">Бағам %1$s уақытынан</string>
+    <string name="rates_never_loaded">Бағамдар әлі жүктелмеді</string>
+    <string name="rates_source_prefix">Дереккөз: </string>
+    <string name="rates_source">Rates By Exchange Rate API</string>
+    <string name="rates_using_cached">Соңғы бағам %1$s көрсетілген</string>
+    <string name="rates_missing_currencies">%1$s үшін валюта бағамы жоқ</string>
+    <string name="rates_error_timeout">Сервер жауап бермеді</string>
+    <string name="rates_error_network">Интернет байланысы жоқ</string>
+    <string name="rates_error_server">Сервер қатесі (%1$s)</string>
+    <string name="rates_error_empty">Бос жауап алынды</string>
+    <string name="rates_error_missing">Серверде %1$s валютасы жоқ</string>
+
+    <string name="currency_pick">Валютаны таңдау</string>
+    <string name="currency_title">Валюта</string>
+    <string name="currency_search">Іздеу: теңге, USD, еуро…</string>
+
+    <string name="category_food">Тамақ</string>
+    <string name="category_cafe">Кафе</string>
+    <string name="category_transport">Көлік</string>
+    <string name="category_home">Тұрғын үй</string>
+    <string name="category_shopping">Зат сатып алу</string>
+    <string name="category_fun">Демалыс</string>
+    <string name="category_travel">Саяхат</string>
+    <string name="category_other">Басқа</string>
+
+    <string name="home_greeting">Сәлем 👋</string>
+    <string name="home_subtitle">Компанияның жалпы бюджеті</string>
+    <string name="home_balance">Сіздің балансыңыз</string>
+    <string name="home_owed_to_me">Сізге берешек</string>
+    <string name="home_i_owe">Сіз қарызсыз</string>
+    <string name="home_settled">Барлығы тең</string>
+    <string name="home_total_spent">Бірге жұмсалды</string>
+    <string name="home_friends_count">Достар</string>
+    <string name="home_stats">Ақша қайда кетеді</string>
+    <string name="home_expenses">Шығындар</string>
+    <string name="home_add_expense">Шығын қосу</string>
+    <string name="home_empty_title">Шығындар жоқ</string>
+    <string name="home_empty_hint">Бірінші шотты бөлу үшін «Шығын қосу» түймесін басыңыз</string>
+    <string name="home_today">Бүгін</string>
+    <string name="home_yesterday">Кеше</string>
+    <string name="home_paid_by">%1$s төледі</string>
+    <string name="home_settlement">%1$s → %2$s · қарыз қайтару</string>
+    <string name="home_deleted">«%1$s» шығыны жойылды</string>
+    <string name="home_undo">Болдырмау</string>
+    <plurals name="participants">
+        <item quantity="one">%d қатысушы</item>
+        <item quantity="other">%d қатысушы</item>
+    </plurals>
+
+    <string name="detail_paid">Төледі</string>
+    <string name="detail_shares">Кім қанша қарыз</string>
+    <string name="detail_delete">Шығынды жою</string>
+
+    <string name="add_title">Жаңа шығын</string>
+    <string name="back">Кері</string>
+    <string name="add_amount_hint">0</string>
+    <string name="add_name">Атауы, мысалы «Кешкі ас»</string>
+    <string name="add_name_error">Атауын енгізіңіз</string>
+    <string name="add_amount_error">Сома 0-ден үлкен болуы керек</string>
+    <string name="add_category">Санат</string>
+    <string name="add_payer">Кім төледі</string>
+    <string name="add_participants">Арасында бөлу</string>
+    <string name="add_participants_error">Кемінде бір қатысушыны таңдаңыз</string>
+    <string name="add_preview">Әрқайсысына</string>
+    <string name="add_save">Шығынды сақтау</string>
+    <string name="add_save_error">Шығынды сақтау мүмкін болмады</string>
+    <string name="add_only_me">Шығындарды бөлісу үшін «Достар» қойындысында достар қосыңыз</string>
+
+    <string name="friends_title">Достар</string>
+    <string name="friends_subtitle">Әрқайсысының %1$s валютасындағы балансы</string>
+    <string name="friends_name">Досыңыздың аты</string>
+    <string name="friends_name_error">Атын енгізіңіз</string>
+    <string name="friends_add">Қосу</string>
+    <string name="friends_delete">%1$s жою</string>
+    <string name="friends_me">Бұл сіз</string>
+    <string name="friends_owed">оған берешек</string>
+    <string name="friends_owes">қарыз</string>
+    <string name="friends_even">есептесілді</string>
+    <string name="friends_empty_title">Әлі достар жоқ</string>
+    <string name="friends_empty_hint">Шығындарды бөлісетін адамдарды қосыңыз</string>
+    <string name="friends_in_use">Жою мүмкін емес: дос шығындарға қатысады</string>
+    <string name="friends_save_error">Өзгерістерді сақтау мүмкін болмады</string>
+
+    <string name="summary_title">Қорытынды</string>
+    <string name="summary_subtitle">Кім кімге қанша аударады</string>
+    <string name="summary_receipt">ЕСЕП ТҮБІРТЕГІ</string>
+    <string name="summary_my_balance">Менің балансым</string>
+    <string name="summary_settled">Барлығы есептесілді 🎉</string>
+    <string name="summary_settle">Есептесу</string>
+    <string name="summary_settlement_title">Қарыз қайтару</string>
+    <string name="summary_empty_title">Есептейтін ештеңе жоқ</string>
+    <string name="summary_empty_hint">Шығын қосыңыз — мұнда кім кімге қанша қарыз екені көрінеді</string>
+    <string name="summary_share">Қорытындыны бөлісу</string>
+    <string name="summary_share_chooser">Қорытындыны жіберу</string>
+    <string name="summary_no_rates">Қайта есептеу үшін валюта бағамдары жоқ. Интернетке қосылыңыз.</string>
+
+    <string name="add_tip_title">Қызмет ақысы / шайпұл</string>
+    <string name="add_tip_none">Жоқ</string>
+    <string name="add_total_with_tip">Шайпұлмен жиыны: %1$s</string>
+    <string name="add_split_mode">Бөлу режимі</string>
+    <string name="add_split_equal">Теңдей</string>
+    <string name="add_split_exact">Сомалар</string>
+    <string name="add_split_pct">%</string>
+    <string name="add_split_parts">Үлестер</string>
+    <string name="home_search">Атауы немесе аты бойынша іздеу…</string>
+    <string name="summary_optimization_title">Аударымдарды оңтайландыру</string>
+    <string name="summary_optimization_desc">Оңтайландырусыз: %1$d аударым → Оңтайландырылды: %2$d аударым</string>
+    <string name="summary_payment_details">Аударма деректемелері</string>
+    <string name="summary_payment_details_hint">Мысалы: Kaspi / Halyk +7 (707) 123-45-67</string>
+    <string name="summary_manual_rate">Бағамды қолмен көрсету</string>
+    <string name="summary_manual_rate_title">USD-ге қарағанда %1$s бағамы</string>
+    <string name="summary_share_image">Түбіртек суретін бөлісу</string>
+    <string name="theme_light">Жарық</string>
+    <string name="theme_dark">Қараңғы</string>
+    <string name="theme_system">Жүйелік</string>
+</resources>
