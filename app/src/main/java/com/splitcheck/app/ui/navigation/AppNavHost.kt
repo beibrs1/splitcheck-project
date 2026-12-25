@@ -1,5 +1,6 @@
 package com.splitcheck.app.ui.navigation
 
+import com.splitcheck.app.ui.theme.Strong
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -92,7 +93,7 @@ fun AppNavHost() {
 
     Row(Modifier.fillMaxSize().background(Canvas)) {
         if (showNavigation && useRail) {
-            NavigationRail(containerColor = Night, modifier = Modifier.statusBarsPadding().padding(10.dp).clip(RoundedCornerShape(28.dp))) {
+            NavigationRail(containerColor = Strong, modifier = Modifier.statusBarsPadding().padding(10.dp).clip(RoundedCornerShape(28.dp))) {
                 Spacer(Modifier.height(12.dp))
                 topLevelDestinations.forEach { item ->
                     NavigationRailItem(
@@ -153,13 +154,13 @@ private fun FloatingBar(destination: NavDestination?, onOpen: (Any) -> Unit, mod
             .height(68.dp)
             .shadow(16.dp, RoundedCornerShape(34.dp), ambientColor = Violet, spotColor = Violet)
             .clip(RoundedCornerShape(34.dp))
-            .background(Night)
+            .background(Strong)
             .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         topLevelDestinations.forEach { item ->
             val selected = destination.isOn(item)
-            val background by animateColorAsState(if (selected) Lime else Night, label = "tab")
+            val background by animateColorAsState(if (selected) Lime else Strong, label = "tab")
             val content by animateColorAsState(if (selected) Night else White.copy(alpha = 0.6f), label = "tabContent")
             Row(
                 Modifier

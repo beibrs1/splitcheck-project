@@ -1,5 +1,7 @@
 package com.splitcheck.app.ui.friends
 
+import com.splitcheck.app.ui.common.personName
+import com.splitcheck.app.ui.theme.CardSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -148,14 +150,14 @@ private fun FriendItem(row: FriendRow, currency: String, modifier: Modifier = Mo
     }
     Row(
         modifier
-            .background(White, RoundedCornerShape(22.dp))
+            .background(CardSurface, RoundedCornerShape(22.dp))
             .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(row.friend.name, highlighted = row.friend.isMe)
+        Avatar(personName(row.friend.name), highlighted = row.friend.isMe)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(row.friend.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(personName(row.friend.name), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (row.friend.isMe) Text(stringResource(R.string.friends_me), color = Violet, style = MaterialTheme.typography.bodySmall)
         }
         Column(horizontalAlignment = Alignment.End) {

@@ -124,4 +124,20 @@
     <string name="theme_light">Жарық</string>
     <string name="theme_dark">Қараңғы</string>
     <string name="theme_system">Жүйелік</string>
+    <string name="action_edit">Өңдеу</string>
+    <string name="me_name">Мен</string>
+    <string name="share_title">SplitCheck — қорытынды (%1$s)</string>
+    <string name="share_optimized">⚡ Оңтайландыру: %1$d аударымнан %2$d аударымға дейін</string>
+    <string name="share_header">Кім → кімге: қанша</string>
+    <string name="share_all_settled">Барлығы есеп айырысты</string>
+    <string name="share_payment">💳 Деректемелер:</string>
+    <string name="share_rates">Бағам: %1$s</string>
+    <string name="split_error_no_participants">Кемінде бір қатысушыны таңдаңыз</string>
+    <string name="split_error_duplicate">Қатысушы екі рет таңдалды</string>
+    <string name="split_error_non_positive">Сома нөлден үлкен болуы керек</string>
+    <string name="split_error_decimals">Үтірден кейін екі таңбадан артық емес</string>
+    <string name="split_error_not_equal_total">Үлестер сомасы чек сомасына тең емес</string>
+    <string name="split_error_percent_100">Пайыздар қосындысы 100% болуы керек</string>
+    <string name="split_error_negative">Мәндер теріс болмауы керек</string>
+    <string name="split_error_zero_parts">Үлестер қосындысы нөлден үлкен болуы керек</string>
 </resources>

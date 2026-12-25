@@ -52,7 +52,7 @@ object Currencies {
     }
 
     fun displayName(code: String): String =
-        runCatching { Currency.getInstance(code).getDisplayName(Locale.forLanguageTag("ru")) }
+        runCatching { Currency.getInstance(code).getDisplayName(Locale.getDefault()) }
             .getOrDefault(code)
             .replaceFirstChar { it.uppercase() }
 

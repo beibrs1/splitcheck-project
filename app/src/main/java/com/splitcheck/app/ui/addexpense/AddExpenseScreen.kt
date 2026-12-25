@@ -1,5 +1,11 @@
 package com.splitcheck.app.ui.addexpense
 
+import androidx.annotation.StringRes
+import com.splitcheck.app.domain.model.SplitError
+import androidx.compose.foundation.layout.PaddingValues
+import com.splitcheck.app.ui.common.personName
+import com.splitcheck.app.ui.theme.CardSurface
+import com.splitcheck.app.ui.theme.Strong
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -224,6 +230,57 @@ private fun AddExpenseForm(state: AddExpenseUiState, viewModel: AddExpenseViewMo
             }
         }
 
+        SoftCard(Modifier.readableWidth()) {
+            Text(stringResource(R.string.add_split_mode), style = SectionLabel)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SplitMode.entries.forEach { mode ->
+                    val selected = state.splitMode == mode
+                    Button(
+                        onClick = { viewModel.onSplitModeChange(mode) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (selected) Violet else MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = if (selected) White else Ink,
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(mode.label), maxLines = 1)
+                    }
+                }
+            }
+            if (state.splitMode != SplitMode.EQUAL) {
+                val suffix = when (state.splitMode) {
+                    SplitMode.EXACT -> MoneyFormatter.symbol(state.currency)
+                    SplitMode.PERCENTAGE -> "%"
+                    else -> "×"
+                }
+                state.friends.filter { it.id in state.participantIds }.forEach { friend ->
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(personName(friend.name), size = 30.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(personName(friend.name), modifier = Modifier.weight(1f), maxLines = 1)
+                        OutlinedTextField(
+                            value = state.customInputs[friend.id].orEmpty(),
+                            onValueChange = { viewModel.onCustomInputChange(friend.id, it) },
+                            placeholder = { Text(if (state.splitMode == SplitMode.PARTS) "1" else "0") },
+                            suffix = { Text(suffix) },
+                            singleLine = true,
+                            isError = state.customError,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.width(140.dp),
+                        )
+                    }
+                }
+            }
+            state.splitError?.let { error ->
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(error.message), color = Coral, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
         AnimatedVisibility(state.preview.isNotEmpty(), modifier = Modifier.readableWidth()) {
             Column(
                 Modifier
@@ -234,7 +291,7 @@ private fun AddExpenseForm(state: AddExpenseUiState, viewModel: AddExpenseViewMo
                 Text(stringResource(R.string.add_preview), style = SectionLabel)
                 Spacer(Modifier.height(6.dp))
                 state.preview.forEach { share ->
-                    val name = namesById[share.friendId]?.name.orEmpty()
+                    val name = personName(namesById[share.friendId]?.name.orEmpty())
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Avatar(name, size = 30.dp)
                         Spacer(Modifier.width(10.dp))
@@ -252,7 +309,7 @@ private fun AddExpenseForm(state: AddExpenseUiState, viewModel: AddExpenseViewMo
         Button(
             onClick = viewModel::save,
             enabled = !state.isSaving,
-            colors = ButtonDefaults.buttonColors(containerColor = Night, contentColor = Lime),
+            colors = ButtonDefaults.buttonColors(containerColor = Strong, contentColor = Lime),
             shape = RoundedCornerShape(22.dp),
             modifier = Modifier.readableWidth().height(60.dp),
         ) {
@@ -279,7 +336,7 @@ private fun AddExpenseForm(state: AddExpenseUiState, viewModel: AddExpenseViewMo
 
 @Composable
 private fun CategoryChip(category: Category, selected: Boolean, onClick: () -> Unit) {
-    val background by animateColorAsState(if (selected) category.color.copy(alpha = 0.18f) else White, label = "cat")
+    val background by animateColorAsState(if (selected) category.color.copy(alpha = 0.18f) else CardSurface, label = "cat")
     Row(
         Modifier
             .clip(RoundedCornerShape(16.dp))
@@ -297,18 +354,38 @@ private fun CategoryChip(category: Category, selected: Boolean, onClick: () -> U
 
 @Composable
 private fun PersonChip(friend: Friend, selected: Boolean, onClick: () -> Unit) {
-    val background by animateColorAsState(if (selected) Night else White, label = "person")
+    val background by animateColorAsState(if (selected) Strong else CardSurface, label = "person")
     Row(
         Modifier
             .clip(CircleShape)
             .background(background)
-            .border(1.5.dp, if (selected) Night else Line, CircleShape)
+            .border(1.5.dp, if (selected) Strong else Line, CircleShape)
             .clickable(onClick = onClick)
             .padding(start = 4.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(friend.name, size = 30.dp, highlighted = selected)
+        Avatar(personName(friend.name), size = 30.dp, highlighted = selected)
         Spacer(Modifier.width(8.dp))
-        Text(friend.name, color = if (selected) White else Ink, fontWeight = FontWeight.SemiBold)
+        Text(personName(friend.name), color = if (selected) White else Ink, fontWeight = FontWeight.SemiBold)
     }
 }
+
+private val SplitMode.label: Int
+    @StringRes get() = when (this) {
+        SplitMode.EQUAL -> R.string.add_split_equal
+        SplitMode.EXACT -> R.string.add_split_exact
+        SplitMode.PERCENTAGE -> R.string.add_split_pct
+        SplitMode.PARTS -> R.string.add_split_parts
+    }
+
+private val SplitError.message: Int
+    @StringRes get() = when (this) {
+        SplitError.NoParticipants -> R.string.split_error_no_participants
+        SplitError.DuplicateParticipants -> R.string.split_error_duplicate
+        SplitError.NonPositiveTotal -> R.string.split_error_non_positive
+        SplitError.TooManyDecimals -> R.string.split_error_decimals
+        SplitError.SharesNotEqualTotal -> R.string.split_error_not_equal_total
+        SplitError.PercentNot100 -> R.string.split_error_percent_100
+        SplitError.NegativeValue -> R.string.split_error_negative
+        SplitError.ZeroParts -> R.string.split_error_zero_parts
+    }
