@@ -1,5 +1,11 @@
 package com.splitcheck.app.ui.summary
 
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import com.splitcheck.app.domain.ShareLabels
+import com.splitcheck.app.ui.common.personName
+import com.splitcheck.app.ui.theme.Strong
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -83,10 +89,47 @@ fun SummaryScreen() {
         when {
             state.isLoading -> LoadingView()
             state.loadFailed -> ErrorView(stringResource(R.string.error_load), viewModel::retry)
-            state.hasExpenses && state.rates.updatedAt == null && state.missingCurrencies.isNotEmpty() ->
-                ErrorView(stringResource(R.string.summary_no_rates), viewModel::retry)
             else -> SummaryContent(state, viewModel)
         }
+    }
+}
+
+@Composable
+private fun ManualRateCard(currency: String, noRatesAtAll: Boolean, onSave: (String) -> Unit, modifier: Modifier = Modifier) {
+    var dialog by rememberSaveable { mutableStateOf(false) }
+    var rateText by rememberSaveable(currency) { mutableStateOf("") }
+    SoftCard(modifier) {
+        if (noRatesAtAll) {
+            Text(stringResource(R.string.summary_no_rates), color = InkSoft, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(8.dp))
+        }
+        TextButton(onClick = { dialog = true }) {
+            Text(stringResource(R.string.summary_manual_rate), color = Violet, fontWeight = FontWeight.Bold)
+        }
+    }
+    if (dialog) {
+        val valid = rateText.trim().replace(',', '.').toBigDecimalOrNull()?.let { it.signum() > 0 } == true
+        AlertDialog(
+            onDismissRequest = { dialog = false },
+            title = { Text(stringResource(R.string.summary_manual_rate_title, currency)) },
+            text = {
+                OutlinedTextField(
+                    value = rateText,
+                    onValueChange = { rateText = it },
+                    placeholder = { Text("1 USD = ? $currency") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = valid, onClick = { onSave(rateText); dialog = false; rateText = "" }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { dialog = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
     }
 }
 
@@ -94,6 +137,15 @@ fun SummaryScreen() {
 private fun SummaryContent(state: SummaryUiState, viewModel: SummaryViewModel) {
     val context = LocalContext.current
     val chooserTitle = stringResource(R.string.summary_share_chooser)
+    val meName = stringResource(R.string.me_name)
+    val shareLabels = ShareLabels(
+        title = stringResource(R.string.share_title),
+        optimized = stringResource(R.string.share_optimized),
+        header = stringResource(R.string.share_header),
+        allSettled = stringResource(R.string.share_all_settled),
+        payment = stringResource(R.string.share_payment),
+        rates = stringResource(R.string.share_rates),
+    )
     val settlementTitle = stringResource(R.string.summary_settlement_title)
     var currencySheet by rememberSaveable { mutableStateOf(false) }
     val appear = remember { MutableTransitionState(false).apply { targetState = true } }
@@ -116,6 +168,15 @@ private fun SummaryContent(state: SummaryUiState, viewModel: SummaryViewModel) {
         }
 
         RatesErrorBanner(state.rates, state.missingCurrencies, viewModel::refreshRates, Modifier.readableWidth())
+
+        state.manualRateCurrency?.let { currency ->
+            ManualRateCard(
+                currency = currency,
+                noRatesAtAll = state.rates.updatedAt == null,
+                onSave = { viewModel.setManualRate(currency, it) },
+                modifier = Modifier.readableWidth(),
+            )
+        }
 
         if (!state.hasExpenses) {
             SoftCard(Modifier.readableWidth()) {
@@ -186,8 +247,8 @@ private fun SummaryContent(state: SummaryUiState, viewModel: SummaryViewModel) {
 
         if (state.debts.isNotEmpty()) {
             Button(
-                onClick = { shareSummary(context, state.shareText, chooserTitle) },
-                colors = ButtonDefaults.buttonColors(containerColor = Night, contentColor = Lime),
+                onClick = { shareSummary(context, viewModel.shareText(shareLabels, meName), chooserTitle) },
+                colors = ButtonDefaults.buttonColors(containerColor = Strong, contentColor = Lime),
                 shape = RoundedCornerShape(22.dp),
                 modifier = Modifier.readableWidth().height(58.dp),
             ) {
@@ -220,12 +281,12 @@ private fun DebtLine(debt: DebtRow, currency: String, onSettle: () -> Unit) {
     }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(debt.fromName, size = 36.dp)
+            Avatar(personName(debt.fromName), size = 36.dp)
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = InkSoft, modifier = Modifier.padding(horizontal = 6.dp))
-            Avatar(debt.toName, size = 36.dp)
+            Avatar(personName(debt.toName), size = 36.dp)
             Spacer(Modifier.width(12.dp))
             Text(
-                "${debt.fromName} → ${debt.toName}",
+                "${personName(debt.fromName)} → ${personName(debt.toName)}",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,

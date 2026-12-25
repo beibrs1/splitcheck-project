@@ -1,5 +1,8 @@
 package com.splitcheck.app.ui.home
 
+import com.splitcheck.app.ui.common.personName
+import androidx.compose.ui.platform.LocalConfiguration
+import com.splitcheck.app.ui.theme.CardSurface
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -302,7 +305,7 @@ private fun HomeContent(
 private fun dayLabel(dayStart: Long): String = when (daysAgo(dayStart)) {
     0 -> stringResource(R.string.home_today)
     1 -> stringResource(R.string.home_yesterday)
-    else -> formatDay(dayStart)
+    else -> formatDay(dayStart, LocalConfiguration.current.locales[0])
 }
 
 @Composable
@@ -384,14 +387,14 @@ private fun StatsCard(stats: List<CategorySpending>, currency: String, modifier:
 @Composable
 private fun ExpenseItem(row: ExpenseRow, currency: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val subtitle = if (row.isSettlement) {
-        stringResource(R.string.home_settlement, row.payerName, row.receiverName)
+        stringResource(R.string.home_settlement, personName(row.payerName), personName(row.receiverName))
     } else {
-        stringResource(R.string.home_paid_by, row.payerName) + " · " +
+        stringResource(R.string.home_paid_by, personName(row.payerName)) + " · " +
             pluralStringResource(R.plurals.participants, row.shares.size, row.shares.size)
     }
     Row(
         modifier
-            .background(White, RoundedCornerShape(22.dp))
+            .background(CardSurface, RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -423,7 +426,7 @@ private fun ExpenseSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = White,
+        containerColor = CardSurface,
     ) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -439,18 +442,18 @@ private fun ExpenseSheet(
             DashedDivider()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.detail_paid), color = InkSoft, modifier = Modifier.weight(1f))
-                Avatar(row.payerName, size = 28.dp)
+                Avatar(personName(row.payerName), size = 28.dp)
                 Spacer(Modifier.width(8.dp))
-                Text(row.payerName, fontWeight = FontWeight.SemiBold)
+                Text(personName(row.payerName), fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.detail_shares), style = SectionLabel)
             Spacer(Modifier.height(8.dp))
             row.shares.forEach { share ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(share.name, size = 32.dp)
+                    Avatar(personName(share.name), size = 32.dp)
                     Spacer(Modifier.width(12.dp))
-                    Text(share.name, modifier = Modifier.weight(1f))
+                    Text(personName(share.name), modifier = Modifier.weight(1f))
                     Text(MoneyFormatter.format(share.amount, row.currency), style = AmountStyles.Row)
                 }
             }
@@ -462,7 +465,7 @@ private fun ExpenseSheet(
                         colors = ButtonDefaults.buttonColors(containerColor = Violet.copy(alpha = 0.12f), contentColor = Violet),
                         modifier = Modifier.weight(1f).height(52.dp),
                         contentPadding = PaddingValues(0.dp),
-                    ) { Text("Редактировать", fontWeight = FontWeight.Bold) }
+                    ) { Text(stringResource(R.string.action_edit), fontWeight = FontWeight.Bold) }
                 }
                 Button(
                     onClick = onDelete,

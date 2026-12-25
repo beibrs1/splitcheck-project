@@ -1,8 +1,10 @@
 package com.splitcheck.app
 
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Color
 import android.os.Bundle
+import android.view.ContextThemeWrapper
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -34,16 +36,19 @@ class MainActivity : ComponentActivity() {
                 "system" -> isSystemInDarkTheme()
                 else -> false
             }
-            val localizedContext = remember(appLanguage) {
-                val locale = if (appLanguage.isBlank()) Locale.getDefault() else Locale.forLanguageTag(appLanguage)
+            val locale = remember(appLanguage) {
+                val systemLocale = Resources.getSystem().configuration.locales[0]
+                (if (appLanguage.isBlank()) systemLocale else Locale.forLanguageTag(appLanguage))
+                    .also(Locale::setDefault)
+            }
+            val localizedContext = remember(locale) {
                 val config = Configuration(resources.configuration).apply {
                     setLocale(locale)
                     setLayoutDirection(locale)
                 }
-                createConfigurationContext(config)
+                ContextThemeWrapper(this@MainActivity, theme).apply { applyOverrideConfiguration(config) }
             }
-            val localizedConfig = remember(appLanguage) {
-                val locale = if (appLanguage.isBlank()) Locale.getDefault() else Locale.forLanguageTag(appLanguage)
+            val localizedConfig = remember(locale) {
                 Configuration(resources.configuration).apply { setLocale(locale) }
             }
             CompositionLocalProvider(

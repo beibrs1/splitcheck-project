@@ -1,5 +1,6 @@
 package com.splitcheck.app.ui.components
 
+import com.splitcheck.app.ui.theme.CardSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +86,7 @@ fun CurrencySheet(
         query.isBlank() || it.contains(query, ignoreCase = true) || names[it].orEmpty().contains(query, ignoreCase = true)
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = CardSurface) {
         Column(Modifier.padding(horizontal = 20.dp)) {
             Text(stringResource(R.string.currency_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.width(8.dp))

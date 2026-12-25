@@ -2,6 +2,7 @@ package com.splitcheck.app.ui.theme
 
 import android.app.Activity
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -9,6 +10,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -26,6 +28,7 @@ data class SplitColors(
     val negative: Color,
     val badgeBackground: Color,
     val badgeContent: Color,
+    val strong: Color,
 )
 
 val LocalSplitColors = staticCompositionLocalOf {
@@ -34,6 +37,7 @@ val LocalSplitColors = staticCompositionLocalOf {
         negative = Color(0xFFD13453),
         badgeBackground = Color(0xFFEDE8FF),
         badgeContent = Color(0xFF17142B),
+        strong = Color(0xFF16122B),
     )
 }
 
@@ -42,6 +46,7 @@ val LightSplitColors = SplitColors(
     negative = Color(0xFFD13453),
     badgeBackground = Color(0xFFEDE8FF),
     badgeContent = Color(0xFF17142B),
+    strong = Color(0xFF16122B),
 )
 
 val DarkSplitColors = SplitColors(
@@ -49,12 +54,13 @@ val DarkSplitColors = SplitColors(
     negative = Color(0xFFFF7A90),
     badgeBackground = Color(0xFF2B2547),
     badgeContent = Color(0xFFEDEAF7),
+    strong = Color(0xFF2F2856),
 )
 
-val Canvas = Color(0xFFF4F2FA)
-val Ink = Color(0xFF17142B)
-val InkSoft = Color(0xFF77738F)
-val Line = Color(0xFFE6E2F0)
+private val CanvasLight = Color(0xFFF4F2FA)
+private val InkLight = Color(0xFF17142B)
+private val InkSoftLight = Color(0xFF77738F)
+private val LineLight = Color(0xFFE6E2F0)
 val Night = Color(0xFF16122B)
 val NightSoft = Color(0xFF2A2447)
 val Violet = Color(0xFF7B5CFF)
@@ -65,6 +71,19 @@ val Coral = Color(0xFFFF5C7A)
 val Amber = Color(0xFFFFB547)
 val Sky = Color(0xFF45B6FF)
 val White = Color(0xFFFFFFFF)
+
+val Canvas: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.background
+val Ink: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurface
+val InkSoft: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurfaceVariant
+val Line: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outline
+val CardSurface: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surface
+val Strong: Color
+    @Composable @ReadOnlyComposable get() = LocalSplitColors.current.strong
 
 val AvatarColors = listOf(Violet, Orchid, Mint, Coral, Amber, Sky)
 
@@ -77,17 +96,17 @@ private val LightColors = lightColorScheme(
     onSecondary = Night,
     secondaryContainer = Color(0xFFEDE8FF),
     onSecondaryContainer = Night,
-    background = Canvas,
-    onBackground = Ink,
+    background = CanvasLight,
+    onBackground = InkLight,
     surface = White,
-    onSurface = Ink,
+    onSurface = InkLight,
     surfaceVariant = Color(0xFFF0EDF8),
-    onSurfaceVariant = InkSoft,
+    onSurfaceVariant = InkSoftLight,
     surfaceContainer = White,
     surfaceContainerLow = White,
     surfaceContainerHigh = White,
-    outline = Line,
-    outlineVariant = Line,
+    outline = LineLight,
+    outlineVariant = LineLight,
     error = Coral,
     onError = White,
 )
@@ -166,6 +185,8 @@ fun SplitCheckTheme(
         }
     }
     CompositionLocalProvider(LocalSplitColors provides splitColors) {
-        MaterialTheme(colorScheme = colorScheme, typography = AppTypography, shapes = AppShapes, content = content)
+        MaterialTheme(colorScheme = colorScheme, typography = AppTypography, shapes = AppShapes) {
+            CompositionLocalProvider(LocalContentColor provides colorScheme.onBackground, content = content)
+        }
     }
 }

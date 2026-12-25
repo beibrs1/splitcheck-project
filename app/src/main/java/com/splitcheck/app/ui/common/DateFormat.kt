@@ -5,13 +5,11 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val ru = Locale.forLanguageTag("ru")
+fun formatDateTime(millis: Long, locale: Locale = Locale.getDefault()): String =
+    SimpleDateFormat("dd.MM.yyyy HH:mm", locale).format(Date(millis))
 
-fun formatDateTime(millis: Long): String =
-    SimpleDateFormat("dd.MM.yyyy HH:mm", ru).format(Date(millis))
-
-fun formatDay(millis: Long): String =
-    SimpleDateFormat("d MMMM", ru).format(Date(millis))
+fun formatDay(millis: Long, locale: Locale = Locale.getDefault()): String =
+    SimpleDateFormat("d MMMM", locale).format(Date(millis))
 
 fun startOfDay(millis: Long): Long = Calendar.getInstance().apply {
     timeInMillis = millis

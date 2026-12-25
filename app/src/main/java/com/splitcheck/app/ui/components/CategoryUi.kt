@@ -6,7 +6,6 @@ import com.splitcheck.app.R
 import com.splitcheck.app.domain.model.Category
 import com.splitcheck.app.ui.theme.Amber
 import com.splitcheck.app.ui.theme.Coral
-import com.splitcheck.app.ui.theme.InkSoft
 import com.splitcheck.app.ui.theme.Mint
 import com.splitcheck.app.ui.theme.Orchid
 import com.splitcheck.app.ui.theme.Sky
@@ -33,7 +32,7 @@ val Category.color: Color
         Category.SHOPPING -> Orchid
         Category.FUN -> Violet
         Category.TRAVEL -> Color(0xFF00B8A9)
-        Category.OTHER -> InkSoft
+        Category.OTHER -> Color(0xFF8E8AA6)
     }
 
 @get:StringRes

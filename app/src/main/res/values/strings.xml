@@ -126,4 +126,20 @@
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
     <string name="theme_system">Системная</string>
+    <string name="action_edit">Редактировать</string>
+    <string name="me_name">Я</string>
+    <string name="share_title">SplitCheck — итоги (%1$s)</string>
+    <string name="share_optimized">⚡ Оптимизация: с %1$d переводов до %2$d</string>
+    <string name="share_header">Кто → кому: сколько</string>
+    <string name="share_all_settled">Все в расчёте</string>
+    <string name="share_payment">💳 Реквизиты:</string>
+    <string name="share_rates">Курс от %1$s</string>
+    <string name="split_error_no_participants">Выберите хотя бы одного участника</string>
+    <string name="split_error_duplicate">Участник выбран дважды</string>
+    <string name="split_error_non_positive">Сумма должна быть больше нуля</string>
+    <string name="split_error_decimals">Не больше двух знаков после запятой</string>
+    <string name="split_error_not_equal_total">Сумма долей не равна сумме чека</string>
+    <string name="split_error_percent_100">Сумма процентов должна быть 100%</string>
+    <string name="split_error_negative">Значения не могут быть отрицательными</string>
+    <string name="split_error_zero_parts">Сумма долей должна быть больше нуля</string>
 </resources>

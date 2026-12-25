@@ -125,4 +125,20 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_system">System</string>
+    <string name="action_edit">Edit</string>
+    <string name="me_name">Me</string>
+    <string name="share_title">SplitCheck — summary (%1$s)</string>
+    <string name="share_optimized">⚡ Optimized: from %1$d transfers to %2$d</string>
+    <string name="share_header">Who → whom: how much</string>
+    <string name="share_all_settled">Everyone is settled up</string>
+    <string name="share_payment">💳 Payment details:</string>
+    <string name="share_rates">Rates as of %1$s</string>
+    <string name="split_error_no_participants">Choose at least one participant</string>
+    <string name="split_error_duplicate">A participant is selected twice</string>
+    <string name="split_error_non_positive">Amount must be greater than zero</string>
+    <string name="split_error_decimals">No more than two decimal places</string>
+    <string name="split_error_not_equal_total">Shares do not add up to the bill total</string>
+    <string name="split_error_percent_100">Percentages must add up to 100%</string>
+    <string name="split_error_negative">Values cannot be negative</string>
+    <string name="split_error_zero_parts">Total parts must be greater than zero</string>
 </resources>
