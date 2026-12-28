@@ -93,6 +93,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.painterResource
 import com.splitcheck.app.R
 import com.splitcheck.app.domain.MoneyFormatter
 import com.splitcheck.app.ui.common.appViewModel
@@ -118,6 +119,8 @@ fun HomeScreen(
     onEditExpense: (Long) -> Unit = {},
     onOpenFriends: () -> Unit = {},
     onOpenSummary: () -> Unit = {},
+    onOpenAssistant: () -> Unit = {},
+    onOpenGuide: () -> Unit = {},
 ) {
     val viewModel = appViewModel { HomeViewModel(it.friendRepository, it.expenseRepository, it.ratesRepository, it.settingsRepository) }
     val summaryViewModel = appViewModel { SummaryViewModel(it.friendRepository, it.expenseRepository, it.ratesRepository, it.settingsRepository) }
@@ -154,13 +157,14 @@ fun HomeScreen(
                 onAddExpense = onAddExpense,
                 onOpenFriends = onOpenFriends,
                 onOpenSummary = onOpenSummary,
+                onOpenAssistant = onOpenAssistant,
                 onOpenSettings = { settingsOpen = true },
                 onOpen = { openedId = it },
             )
         }
     }
 
-    if (settingsOpen) SettingsSheet(viewModel, state.rates, onDismiss = { settingsOpen = false })
+    if (settingsOpen) SettingsSheet(viewModel, state.rates, onOpenGuide = { settingsOpen = false; onOpenGuide() }, onDismiss = { settingsOpen = false })
 
     val opened = state.days.flatMap { it.items }.firstOrNull { it.id == openedId }
     if (opened != null) {
@@ -189,6 +193,7 @@ private fun HomeContent(
     onAddExpense: () -> Unit,
     onOpenFriends: () -> Unit,
     onOpenSummary: () -> Unit,
+    onOpenAssistant: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpen: (Long) -> Unit,
 ) {
@@ -208,6 +213,9 @@ private fun HomeContent(
             Column(Modifier.fillMaxWidth().heroBackground(overlap = if (hasCard) 64.dp else 6.dp).padding(bottom = 6.dp)) {
                 Row(Modifier.readableWidth().padding(start = 22.dp, end = 10.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.app_name), color = OnHero, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    IconButton(onClick = onOpenAssistant) {
+                        Icon(painterResource(R.drawable.ic_assistant), contentDescription = stringResource(R.string.assistant_title), tint = OnHero)
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings_title), tint = OnHero)
                     }
@@ -333,7 +341,7 @@ private fun StartStep(number: Int, text: String, done: Boolean, active: Boolean)
 }
 
 @Composable
-private fun SettingsSheet(viewModel: HomeViewModel, rates: RatesStatus, onDismiss: () -> Unit) {
+private fun SettingsSheet(viewModel: HomeViewModel, rates: RatesStatus, onOpenGuide: () -> Unit, onDismiss: () -> Unit) {
     val language by viewModel.currentLanguage.collectAsStateWithLifecycle()
     val theme by viewModel.currentTheme.collectAsStateWithLifecycle()
     AppBottomSheet(onDismissRequest = onDismiss) {
@@ -363,6 +371,11 @@ private fun SettingsSheet(viewModel: HomeViewModel, rates: RatesStatus, onDismis
             Text(stringResource(R.string.settings_rates), style = SectionLabel)
             Spacer(Modifier.height(8.dp))
             RatesFooter(rates)
+            Spacer(Modifier.height(18.dp))
+            Text(stringResource(R.string.settings_help), style = SectionLabel)
+            TextButton(onClick = onOpenGuide, contentPadding = PaddingValues(vertical = 12.dp)) {
+                Text(stringResource(R.string.guide_title), fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
