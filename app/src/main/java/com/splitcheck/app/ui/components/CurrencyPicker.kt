@@ -1,6 +1,9 @@
 package com.splitcheck.app.ui.components
 
-import com.splitcheck.app.ui.theme.CardSurface
+import com.splitcheck.app.ui.theme.Accent
+import com.splitcheck.app.ui.theme.Ink
+import com.splitcheck.app.ui.theme.InkSoft
+import com.splitcheck.app.ui.theme.Line
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,14 +22,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,17 +43,13 @@ import androidx.compose.ui.unit.dp
 import com.splitcheck.app.R
 import com.splitcheck.app.domain.Currencies
 import com.splitcheck.app.domain.MoneyFormatter
-import com.splitcheck.app.ui.theme.Ink
-import com.splitcheck.app.ui.theme.InkSoft
-import com.splitcheck.app.ui.theme.Line
-import com.splitcheck.app.ui.theme.Violet
 
 @Composable
 fun CurrencyChip(
     currency: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    background: Color = Violet.copy(alpha = 0.10f),
+    background: Color = Accent.copy(alpha = 0.10f),
     content: Color = Ink,
 ) {
     Row(
@@ -71,7 +67,6 @@ fun CurrencyChip(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CurrencySheet(
     selected: String,
@@ -79,14 +74,13 @@ fun CurrencySheet(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by rememberSaveable { mutableStateOf("") }
     val names = remember(currencies) { currencies.associateWith { Currencies.displayName(it) } }
     val filtered = currencies.filter {
         query.isBlank() || it.contains(query, ignoreCase = true) || names[it].orEmpty().contains(query, ignoreCase = true)
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = CardSurface) {
+    AppBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp)) {
             Text(stringResource(R.string.currency_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.width(8.dp))
@@ -97,7 +91,7 @@ fun CurrencySheet(
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(18.dp),
-                colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Line, focusedBorderColor = Violet),
+                colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Line, focusedBorderColor = Accent),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
             )
             LazyColumn(Modifier.heightIn(max = 520.dp)) {
@@ -106,7 +100,7 @@ fun CurrencySheet(
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (code == selected) Violet.copy(alpha = 0.08f) else Color.Transparent)
+                            .background(if (code == selected) Accent.copy(alpha = 0.08f) else Color.Transparent)
                             .clickable { onSelect(code) }
                             .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -117,7 +111,7 @@ fun CurrencySheet(
                             Text("$code · ${MoneyFormatter.symbol(code)}", fontWeight = FontWeight.Bold, color = Ink)
                             Text(names[code].orEmpty(), style = MaterialTheme.typography.bodySmall, color = InkSoft)
                         }
-                        if (code == selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Violet)
+                        if (code == selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Accent)
                     }
                 }
             }

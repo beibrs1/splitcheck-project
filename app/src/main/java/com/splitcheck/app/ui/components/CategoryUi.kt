@@ -1,38 +1,42 @@
 package com.splitcheck.app.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import com.splitcheck.app.R
 import com.splitcheck.app.domain.model.Category
-import com.splitcheck.app.ui.theme.Amber
-import com.splitcheck.app.ui.theme.Coral
-import com.splitcheck.app.ui.theme.Mint
-import com.splitcheck.app.ui.theme.Orchid
-import com.splitcheck.app.ui.theme.Sky
+import com.splitcheck.app.ui.theme.Orange
+import com.splitcheck.app.ui.theme.Green
 import com.splitcheck.app.ui.theme.Violet
+import com.splitcheck.app.ui.theme.Pink
+import com.splitcheck.app.ui.theme.Teal
+import com.splitcheck.app.ui.theme.Blue
+import com.splitcheck.app.ui.theme.Gray
+import com.splitcheck.app.ui.theme.Red
 
-val Category.emoji: String
+@get:DrawableRes
+val Category.icon: Int
     get() = when (this) {
-        Category.FOOD -> "🍕"
-        Category.CAFE -> "☕"
-        Category.TRANSPORT -> "🚕"
-        Category.HOME -> "🏠"
-        Category.SHOPPING -> "🛍️"
-        Category.FUN -> "🎉"
-        Category.TRAVEL -> "✈️"
-        Category.OTHER -> "📦"
+        Category.FOOD -> R.drawable.ic_food
+        Category.CAFE -> R.drawable.ic_cafe
+        Category.TRANSPORT -> R.drawable.ic_transport
+        Category.HOME -> R.drawable.ic_home
+        Category.SHOPPING -> R.drawable.ic_shopping
+        Category.FUN -> R.drawable.ic_fun
+        Category.TRAVEL -> R.drawable.ic_travel
+        Category.OTHER -> R.drawable.ic_other
     }
 
 val Category.color: Color
     get() = when (this) {
-        Category.FOOD -> Coral
-        Category.CAFE -> Amber
-        Category.TRANSPORT -> Sky
-        Category.HOME -> Mint
-        Category.SHOPPING -> Orchid
-        Category.FUN -> Violet
-        Category.TRAVEL -> Color(0xFF00B8A9)
-        Category.OTHER -> Color(0xFF8E8AA6)
+        Category.FOOD -> Red
+        Category.CAFE -> Orange
+        Category.TRANSPORT -> Blue
+        Category.HOME -> Green
+        Category.SHOPPING -> Violet
+        Category.FUN -> Pink
+        Category.TRAVEL -> Teal
+        Category.OTHER -> Gray
     }
 
 @get:StringRes
