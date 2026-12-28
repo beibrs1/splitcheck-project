@@ -27,7 +27,7 @@
 
 ### Студент 4 (Дизайн, Compose UI и UX)
 - **Пакеты и файлы**: `app/src/main/java/com/splitcheck/app/ui/home/HomeScreen.kt`, `app/src/main/java/com/splitcheck/app/ui/addexpense/AddExpenseScreen.kt`, `app/src/main/java/com/splitcheck/app/ui/friends/FriendsScreen.kt`, `app/src/main/java/com/splitcheck/app/ui/summary/SummaryScreen.kt`, `ShareIntent.kt`, `AppNavHost.kt`, `ui/components/`, `ui/theme/Theme.kt`, `res/values/strings.xml`, `res/values-kk/strings.xml`, `res/xml/file_paths.xml`.
-- **Задачи**: Интерфейс на Jetpack Compose, Material 3, адаптивные майки, навигация, локализация на казахский язык (`values-kk`), шаринг чеков и UX.
+- **Задачи**: Интерфейс на Jetpack Compose, Material 3, адаптивные макеты, навигация, локализация на казахский язык (`values-kk`), шаринг чеков и UX.
 
 ### Общие файлы (Требуют согласования и аккуратности)
 - `di/AppContainer.kt`, `SplitCheckApp.kt`, `MainActivity.kt`, `AndroidManifest.xml`, `app/build.gradle.kts`, `gradle/libs.versions.toml`, `README.md`.
@@ -37,9 +37,10 @@
 ## 📊 ТЕКУЩИЙ СТАТУС ЗАДАЧ
 - [x] Этап 1: Аудит БД (Room Migration 1→2), сетевой слой, WorkManager, lifecycle, UI адаптивность, валидация `SplitCalculator`.
 - [x] Этап 2: Уникальные фишки (чаевые, поиск, оптимизация долгов до/после, Settle Up, реквизиты, ручной курс, казахская локализация).
-- [x] Этап 3: Unit-тесты (56 тестов успешно пройдены: Domain, Repositories, ViewModels).
+- [x] Этап 3: Unit-тесты (112 тестов успешно пройдены: Domain, Repositories, ViewModels, помощник); `DaoTest` на эмуляторе — 9 тестов.
 - [x] Этап 4: Реактивное переключение языка (Системный / Русский / Қазақша) с локальной конфигурацией в `MainActivity` и чипом в `HomeScreen`.
-- [ ] **Этап 5 (Отложено на финал)**: `REPORT_DRAFT.md` и `DEFENSE_NOTES.md`.
+- [x] Помощник и руководство внутри приложения (`ui/assistant/`), индиго-дизайн.
+- [ ] **Этап 5 (Отложено на финал)**: черновики `REPORT_DRAFT.md` и `DEFENSE_NOTES.md` созданы; осталось вписать ФИО, ИИ-инструменты и ссылку на APK.
 
 ---
 
