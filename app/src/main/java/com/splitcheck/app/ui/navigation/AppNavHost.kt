@@ -69,6 +69,8 @@ import com.splitcheck.app.R
 import com.splitcheck.app.ui.addexpense.AddExpenseScreen
 import com.splitcheck.app.ui.friends.FriendsScreen
 import com.splitcheck.app.ui.home.HomeScreen
+import com.splitcheck.app.ui.assistant.AssistantScreen
+import com.splitcheck.app.ui.assistant.GuideScreen
 import com.splitcheck.app.ui.summary.SummaryScreen
 import kotlinx.serialization.Serializable
 
@@ -78,6 +80,8 @@ import androidx.navigation.toRoute
 @Serializable data class AddExpenseRoute(val expenseId: Long? = null)
 @Serializable data object FriendsRoute
 @Serializable data object SummaryRoute
+@Serializable data object AssistantRoute
+@Serializable data object GuideRoute
 
 private data class TopLevelDestination(
     val route: Any,
@@ -96,7 +100,7 @@ fun AppNavHost() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    val showNavigation = destination?.hasRoute(AddExpenseRoute::class) != true
+    val showNavigation = destination == null || topLevelDestinations.any { destination.isOn(it) }
     val useRail = LocalConfiguration.current.screenWidthDp >= 600
 
     // Полоса статус-бара всегда в цвет шапки, поэтому экранам не нужно учитывать её самим.
@@ -132,6 +136,8 @@ fun AppNavHost() {
                             onEditExpense = { expenseId -> navController.navigate(AddExpenseRoute(expenseId = expenseId)) },
                             onOpenFriends = { navController.openTopLevel(FriendsRoute) },
                             onOpenSummary = { navController.openTopLevel(SummaryRoute) },
+                            onOpenAssistant = { navController.navigate(AssistantRoute) },
+                            onOpenGuide = { navController.navigate(GuideRoute) },
                         )
                     }
                     composable<AddExpenseRoute> { backStack ->
@@ -140,6 +146,10 @@ fun AppNavHost() {
                     }
                     composable<FriendsRoute> { FriendsScreen() }
                     composable<SummaryRoute> { SummaryScreen() }
+                    composable<AssistantRoute> {
+                        AssistantScreen(onBack = { navController.popBackStack() }, onOpenGuide = { navController.navigate(GuideRoute) })
+                    }
+                    composable<GuideRoute> { GuideScreen(onBack = { navController.popBackStack() }) }
                 }
                 if (showNavigation && !useRail) {
                     BottomBar(
