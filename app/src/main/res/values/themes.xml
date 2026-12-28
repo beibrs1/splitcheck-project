@@ -4,6 +4,6 @@
         <item name="android:windowBackground">@color/paper_background</item>
     </style>
 
-    <color name="paper_background">#F6F4F9</color>
-    <color name="icon_background">#1A172B</color>
+    <color name="paper_background">#F4F4FD</color>
+    <color name="icon_background">#4338CA</color>
 </resources>
