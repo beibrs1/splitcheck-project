@@ -187,4 +187,19 @@ class DebtCalculatorTest {
         assertEquals(listOf(Debt(anna, me, BigDecimal("5.00"))), summary.debts)
         assertEquals(setOf("XYZ"), summary.missingCurrencies)
     }
+
+    @Test
+    fun settleWithBalancedGroupGivesNoTransfers() {
+        val debts = DebtCalculator.settle(mapOf(me to BigDecimal("0.00"), anna to BigDecimal("0.00")))
+
+        assertTrue(debts.isEmpty())
+    }
+
+    @Test
+    fun expenseOnlyForPayerCreatesNoDebt() {
+        val summary = DebtCalculator.calculate(listOf(expense(me, "500", "RUB", listOf(me))), rates, "RUB")
+
+        assertTrue(summary.debts.isEmpty())
+        assertEquals(0, summary.rawDebtsCount)
+    }
 }

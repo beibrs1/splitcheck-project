@@ -3,6 +3,11 @@ package com.splitcheck.app.domain
 import java.math.BigDecimal
 import java.math.MathContext
 
+/**
+ * Валютаны доллар бағамы арқылы айналдырады: perUsd — 1 долларға қанша бірлік келеді.
+ * Мысалы, теңгеден еуроға: сома × (EUR бағамы) ÷ (KZT бағамы).
+ * Нөл немесе теріс бағам қате деп саналады және еленбейді.
+ */
 class CurrencyConverter(perUsd: Map<String, BigDecimal>) {
 
     private val perUsd: Map<String, BigDecimal> = perUsd.filterValues { it.signum() > 0 }

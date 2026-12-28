@@ -6,8 +6,19 @@ import com.splitcheck.app.domain.model.Expense
 import java.math.BigDecimal
 import java.math.RoundingMode
 
+/**
+ * Кім кімге қанша қарыз екенін есептейді.
+ *
+ * Әр адамның балансы = ол төлеген сома минус оның үлесі.
+ * Оң баланс — оған ақша қайтарылуы керек, теріс баланс — ол қарыз.
+ */
 object DebtCalculator {
 
+    /**
+     * Барлық шығынды бір валютаға (targetCurrency) айналдырып, баланстар мен аударымдарды қайтарады.
+     * Бағамы жоқ валютадағы шығын есептен шығарылады және missingCurrencies тізіміне жазылады.
+     * Есеп айырысу (isSettlement) балансты өзгертеді, бірақ жаңа қарыз ретінде саналмайды.
+     */
     fun calculate(
         expenses: List<Expense>,
         converter: CurrencyConverter,
@@ -46,6 +57,7 @@ object DebtCalculator {
         )
     }
 
+    /** Баланстарды тиынға дейін дөңгелектейді. Қосындысы нөлден ауытқыса, айырмашылық ең үлкен балансқа қосылады. */
     fun roundKeepingZeroSum(exact: Map<Long, BigDecimal>): Map<Long, BigDecimal> {
         val rounded = exact.mapValues { it.value.setScale(SplitCalculator.SCALE, RoundingMode.HALF_UP) }
             .toMutableMap()
@@ -57,6 +69,10 @@ object DebtCalculator {
         return rounded
     }
 
+    /**
+     * Аударым санын азайту (ашкөз әдіс): ең көп қарыз адам ең көп алуы керек адамға төлейді.
+     * Біреудің балансы нөлге жеткенде келесі адамға көшеміз. N адамға ең көбі N-1 аударым шығады.
+     */
     fun settle(balances: Map<Long, BigDecimal>): List<Debt> {
         val debtors = balances.filter { it.value.signum() < 0 }
             .map { Account(it.key, it.value.negate()) }

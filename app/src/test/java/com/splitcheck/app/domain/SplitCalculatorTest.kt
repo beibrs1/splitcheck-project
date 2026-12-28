@@ -185,4 +185,18 @@ class SplitCalculatorTest {
             assertEquals(expected, e.error)
         }
     }
+
+    @Test
+    fun negativeTipDoesNotChangeAmount() {
+        val total = SplitCalculator.calculateTotalWithTip(BigDecimal("1000"), BigDecimal("-10"))
+
+        assertEquals(BigDecimal("1000.00"), total)
+    }
+
+    @Test
+    fun participantWithZeroPartsPaysNothing() {
+        val shares = SplitCalculator.splitParts(BigDecimal("900"), mapOf(1L to BigDecimal("2"), 2L to BigDecimal("1"), 3L to BigDecimal.ZERO))
+
+        assertEquals(listOf(BigDecimal("600.00"), BigDecimal("300.00"), BigDecimal("0.00")), shares.map { it.amount })
+    }
 }
