@@ -16,61 +16,47 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
+import com.splitcheck.app.R
 
 data class SplitColors(
     val positive: Color,
     val negative: Color,
-    val badgeBackground: Color,
-    val badgeContent: Color,
-    val strong: Color,
+    val hero: Color,
 )
 
-val LocalSplitColors = staticCompositionLocalOf {
-    SplitColors(
-        positive = Color(0xFF0D8A6A),
-        negative = Color(0xFFD13453),
-        badgeBackground = Color(0xFFEDE8FF),
-        badgeContent = Color(0xFF17142B),
-        strong = Color(0xFF16122B),
-    )
-}
+val LightSplitColors = SplitColors(positive = Color(0xFF1A7F4B), negative = Color(0xFFBF3127), hero = Color(0xFF4338CA))
+val DarkSplitColors = SplitColors(positive = Color(0xFF4CC38A), negative = Color(0xFFFF8A7A), hero = Color(0xFF372FA6))
 
-val LightSplitColors = SplitColors(
-    positive = Color(0xFF0D8A6A),
-    negative = Color(0xFFD13453),
-    badgeBackground = Color(0xFFEDE8FF),
-    badgeContent = Color(0xFF17142B),
-    strong = Color(0xFF16122B),
-)
+val LocalSplitColors = staticCompositionLocalOf { LightSplitColors }
 
-val DarkSplitColors = SplitColors(
-    positive = Color(0xFF3EE0B1),
-    negative = Color(0xFFFF7A90),
-    badgeBackground = Color(0xFF2B2547),
-    badgeContent = Color(0xFFEDEAF7),
-    strong = Color(0xFF2F2856),
-)
-
-private val CanvasLight = Color(0xFFF4F2FA)
-private val InkLight = Color(0xFF17142B)
-private val InkSoftLight = Color(0xFF77738F)
-private val LineLight = Color(0xFFE6E2F0)
-val Night = Color(0xFF16122B)
-val NightSoft = Color(0xFF2A2447)
-val Violet = Color(0xFF7B5CFF)
-val Orchid = Color(0xFFD06BFF)
-val Lime = Color(0xFFD5FF4A)
-val Mint = Color(0xFF14C79A)
-val Coral = Color(0xFFFF5C7A)
-val Amber = Color(0xFFFFB547)
-val Sky = Color(0xFF45B6FF)
 val White = Color(0xFFFFFFFF)
+private val DeepIndigo = Color(0xFF1E1B4B)
+
+// Текст на цветной шапке.
+val OnHero = White
+val OnHeroSoft = Color(0xFFDDDBFF)
+val OnHeroError = Color(0xFFFFD0CA)
+
+// Индиго — цвет шапки и действий; остальные цвета различают категории и людей.
+val Red = Color(0xFFE5484D)
+val Orange = Color(0xFFD9660B)
+val Blue = Color(0xFF2F7DE1)
+val Green = Color(0xFF1F9468)
+val Violet = Color(0xFF8B5CF6)
+val Pink = Color(0xFFD6409F)
+val Teal = Color(0xFF0C8CA3)
+val Gray = Color(0xFF7C7C85)
+
+val AvatarColors = listOf(Blue, Violet, Orange, Green, Pink, Teal)
 
 val Canvas: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.background
@@ -82,57 +68,63 @@ val Line: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outline
 val CardSurface: Color
     @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surface
-val Strong: Color
-    @Composable @ReadOnlyComposable get() = LocalSplitColors.current.strong
-
-val AvatarColors = listOf(Violet, Orchid, Mint, Coral, Amber, Sky)
+val Accent: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
+val OnAccent: Color
+    @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onPrimary
+val HeroColor: Color
+    @Composable @ReadOnlyComposable get() = LocalSplitColors.current.hero
+val Positive: Color
+    @Composable @ReadOnlyComposable get() = LocalSplitColors.current.positive
+val Negative: Color
+    @Composable @ReadOnlyComposable get() = LocalSplitColors.current.negative
 
 private val LightColors = lightColorScheme(
-    primary = Violet,
+    primary = Color(0xFF4338CA),
     onPrimary = White,
-    primaryContainer = Lime,
-    onPrimaryContainer = Night,
-    secondary = Lime,
-    onSecondary = Night,
-    secondaryContainer = Color(0xFFEDE8FF),
-    onSecondaryContainer = Night,
-    background = CanvasLight,
-    onBackground = InkLight,
+    primaryContainer = Color(0xFFE5E4FC),
+    onPrimaryContainer = DeepIndigo,
+    secondary = Color(0xFF4338CA),
+    onSecondary = White,
+    secondaryContainer = Color(0xFFE5E4FC),
+    onSecondaryContainer = DeepIndigo,
+    background = Color(0xFFF4F4FD),
+    onBackground = DeepIndigo,
     surface = White,
-    onSurface = InkLight,
-    surfaceVariant = Color(0xFFF0EDF8),
-    onSurfaceVariant = InkSoftLight,
+    onSurface = DeepIndigo,
+    surfaceVariant = Color(0xFFEFEEFC),
+    onSurfaceVariant = Color(0xFF5F5C82),
     surfaceContainer = White,
     surfaceContainerLow = White,
     surfaceContainerHigh = White,
-    outline = LineLight,
-    outlineVariant = LineLight,
-    error = Coral,
+    outline = Color(0xFFDCDAF2),
+    outlineVariant = Color(0xFFE8E7F7),
+    error = Color(0xFFBF3127),
     onError = White,
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF9C86FF),
-    onPrimary = Color(0xFF141028),
-    primaryContainer = Color(0xFF322A57),
-    onPrimaryContainer = Color(0xFFEDEAF7),
-    secondary = Color(0xFFCBEB38),
-    onSecondary = Color(0xFF141028),
-    secondaryContainer = Color(0xFF2B2547),
-    onSecondaryContainer = Color(0xFFEDEAF7),
-    background = Color(0xFF12101F),
-    onBackground = Color(0xFFEDEAF7),
-    surface = Color(0xFF1C192C),
-    onSurface = Color(0xFFEDEAF7),
-    surfaceVariant = Color(0xFF26223A),
-    onSurfaceVariant = Color(0xFFB3ADC8),
-    surfaceContainer = Color(0xFF1C192C),
-    surfaceContainerLow = Color(0xFF1C192C),
-    surfaceContainerHigh = Color(0xFF26223A),
-    outline = Color(0xFF342E4F),
-    outlineVariant = Color(0xFF2E2947),
-    error = Color(0xFFFF7A90),
-    onError = Color(0xFF2A0810),
+    primary = Color(0xFFB4AEFF),
+    onPrimary = DeepIndigo,
+    primaryContainer = Color(0xFF35317A),
+    onPrimaryContainer = Color(0xFFF1F0FF),
+    secondary = Color(0xFFB4AEFF),
+    onSecondary = DeepIndigo,
+    secondaryContainer = Color(0xFF35317A),
+    onSecondaryContainer = Color(0xFFF1F0FF),
+    background = Color(0xFF100F1F),
+    onBackground = Color(0xFFF1F0FF),
+    surface = Color(0xFF1B1A30),
+    onSurface = Color(0xFFF1F0FF),
+    surfaceVariant = Color(0xFF282643),
+    onSurfaceVariant = Color(0xFFABA8CC),
+    surfaceContainer = Color(0xFF1B1A30),
+    surfaceContainerLow = Color(0xFF1B1A30),
+    surfaceContainerHigh = Color(0xFF282643),
+    outline = Color(0xFF3C3A5E),
+    outlineVariant = Color(0xFF302E4E),
+    error = Color(0xFFFF8A7A),
+    onError = DeepIndigo,
 )
 
 private val AppShapes = Shapes(
@@ -142,11 +134,43 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp),
 )
 
-private val Base = Typography()
+// Golos Text (лицензия SIL OFL 1.1) — единственное место, где выбирается шрифт приложения.
+// Файл вариативный: все начертания берутся из него по оси wght.
+@OptIn(ExperimentalTextApi::class)
+private fun golos(weight: FontWeight) = Font(
+    resId = R.font.golos_text,
+    weight = weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+)
 
-private val AppTypography = Typography(
-    headlineLarge = Base.headlineLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
-    headlineMedium = Base.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+private val AppFont = FontFamily(
+    golos(FontWeight.Normal),
+    golos(FontWeight.Medium),
+    golos(FontWeight.SemiBold),
+    golos(FontWeight.Bold),
+    golos(FontWeight.ExtraBold),
+)
+
+private val Base = Typography().run {
+    copy(
+        headlineLarge = headlineLarge.copy(fontFamily = AppFont),
+        headlineMedium = headlineMedium.copy(fontFamily = AppFont),
+        headlineSmall = headlineSmall.copy(fontFamily = AppFont),
+        titleLarge = titleLarge.copy(fontFamily = AppFont),
+        titleMedium = titleMedium.copy(fontFamily = AppFont),
+        titleSmall = titleSmall.copy(fontFamily = AppFont),
+        bodyLarge = bodyLarge.copy(fontFamily = AppFont),
+        bodyMedium = bodyMedium.copy(fontFamily = AppFont),
+        bodySmall = bodySmall.copy(fontFamily = AppFont),
+        labelLarge = labelLarge.copy(fontFamily = AppFont),
+        labelMedium = labelMedium.copy(fontFamily = AppFont),
+        labelSmall = labelSmall.copy(fontFamily = AppFont),
+    )
+}
+
+private val AppTypography = Base.copy(
+    headlineLarge = Base.headlineLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
+    headlineMedium = Base.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
     headlineSmall = Base.headlineSmall.copy(fontWeight = FontWeight.Bold),
     titleLarge = Base.titleLarge.copy(fontWeight = FontWeight.Bold),
     titleMedium = Base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -154,17 +178,17 @@ private val AppTypography = Typography(
 )
 
 object AmountStyles {
-    private val digits = TextStyle(fontFamily = FontFamily.SansSerif, fontFeatureSettings = "tnum")
-    val Hero = digits.copy(fontWeight = FontWeight.ExtraBold, fontSize = 42.sp, letterSpacing = (-1).sp)
-    val Large = digits.copy(fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, letterSpacing = (-0.5).sp)
-    val Row = digits.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    private val digits = TextStyle(fontFamily = AppFont, fontFeatureSettings = "tnum")
+    val Hero = digits.copy(fontWeight = FontWeight.SemiBold, fontSize = 46.sp, letterSpacing = (-1).sp)
+    val Large = digits.copy(fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = (-0.5).sp)
+    val Row = digits.copy(fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
     val Small = digits.copy(fontWeight = FontWeight.Medium, fontSize = 12.sp)
-    val Input = digits.copy(fontWeight = FontWeight.ExtraBold, fontSize = 44.sp, letterSpacing = (-1).sp)
+    val Input = digits.copy(fontWeight = FontWeight.SemiBold, fontSize = 44.sp, letterSpacing = (-1).sp)
 }
 
 val SectionLabel: TextStyle
     @Composable
-    get() = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    get() = TextStyle(fontFamily = AppFont, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 fun SplitCheckTheme(
@@ -179,7 +203,7 @@ fun SplitCheckTheme(
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             window.decorView.setBackgroundColor(colorScheme.background.toArgb())
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightStatusBars = false // шапка тёмная в обеих темах
                 isAppearanceLightNavigationBars = !darkTheme
             }
         }

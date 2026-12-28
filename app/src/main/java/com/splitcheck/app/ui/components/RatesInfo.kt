@@ -1,5 +1,9 @@
 package com.splitcheck.app.ui.components
 
+import com.splitcheck.app.ui.theme.CardSurface
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,21 +34,18 @@ import com.splitcheck.app.data.remote.RatesApi
 import com.splitcheck.app.domain.model.RatesError
 import com.splitcheck.app.ui.common.RatesStatus
 import com.splitcheck.app.ui.common.formatDateTime
-import com.splitcheck.app.ui.theme.Coral
+import com.splitcheck.app.ui.theme.Accent
 import com.splitcheck.app.ui.theme.Ink
 import com.splitcheck.app.ui.theme.InkSoft
-import com.splitcheck.app.ui.theme.Lime
-import com.splitcheck.app.ui.theme.Violet
-import com.splitcheck.app.ui.theme.White
+import com.splitcheck.app.ui.theme.Negative
 
 @Composable
 fun RatesFooter(
     status: RatesStatus,
     modifier: Modifier = Modifier,
-    onDark: Boolean = false,
 ) {
-    val main = if (onDark) White.copy(alpha = 0.75f) else InkSoft
-    val link = if (onDark) Lime else Violet
+    val main = InkSoft
+    val link = Accent
     val updated = status.updatedAt?.let { stringResource(R.string.rates_updated, formatDateTime(it)) }
         ?: stringResource(R.string.rates_never_loaded)
     val sourceLabel = stringResource(R.string.rates_source)
@@ -87,12 +88,12 @@ fun RatesErrorBanner(
             add(stringResource(R.string.rates_using_cached, formatDateTime(status.updatedAt)))
         }
     }
-    Surface(modifier.fillMaxWidth(), color = Coral.copy(alpha = 0.10f), shape = RoundedCornerShape(22.dp)) {
+    Surface(modifier.fillMaxWidth(), color = Negative.copy(alpha = 0.10f).compositeOver(CardSurface), shape = RoundedCornerShape(22.dp)) {
         Row(
             Modifier.padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("📡", style = MaterialTheme.typography.titleLarge)
+            Icon(painterResource(R.drawable.ic_alert), contentDescription = null, tint = Negative)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 lines.forEachIndexed { index, line ->
@@ -104,7 +105,7 @@ fun RatesErrorBanner(
                 }
             }
             TextButton(onClick = onRetry, enabled = !status.isRefreshing) {
-                Text(stringResource(R.string.retry), color = Violet, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.retry), color = Accent, fontWeight = FontWeight.Bold)
             }
         }
     }

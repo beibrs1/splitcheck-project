@@ -62,7 +62,7 @@ fun ReceiptCard(
         modifier = modifier,
         shape = ReceiptShape(),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 6.dp,
+        shadowElevation = 0.dp,
     ) {
         Column(Modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 30.dp), content = content)
     }
