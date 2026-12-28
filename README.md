@@ -66,7 +66,8 @@
    - Интеграция Retrofit и Kotlinx Serialization для загрузки актуальных курсов валют.
    - Офлайн-first стратегия кэширования и обработка сетевых ошибок (`RatesError`).
    - Фоновое обновление курсов через `RatesRefreshWorker` с ограничениями сети.
-3. **Студент 3 (Расчеты и бизнес-логика)**:
+3. **Студент 3 (Расчеты, репозитории и ViewModel)** — [bazarbajalizan27](https://github.com/bazarbajalizan27):
+   - Зона ответственности: `domain/` (`Money`, `CurrencyConverter`, `SplitCalculator`, `DebtCalculator`, `SpendingStats`, `ShareTextBuilder`, `model/`, `repository/`), `data/repository/` (`ExpenseRepositoryImpl`, `FriendRepositoryImpl`, `Mappers`), ViewModel экранов в `ui/*/` и их тесты.
    - Разработка математических алгоритмов расчета долей (`SplitCalculator`) и минимизации долгов (`DebtCalculator`).
    - Работа с `BigDecimal` для исключения ошибок округления денежных сумм.
    - Написание комплексных Unit-тестов для бизнес-логики и ViewModels.

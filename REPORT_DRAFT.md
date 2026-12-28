@@ -27,7 +27,7 @@
 |---|---|---|
 | 1-студент: ____________________ | Room және жергілікті деректер | Кестелер, DAO, 1 → 2 миграциясы, `DaoTest` |
 | 2-студент: ____________________ | Желі және WorkManager | Retrofit, бағам кэші, желі қателері, фондық жаңарту |
-| 3-студент: ____________________ | Есептеу және ViewModel | `SplitCalculator`, `DebtCalculator`, StateFlow, unit-тесттер |
+| 3-студент: ____________________ ([bazarbajalizan27](https://github.com/bazarbajalizan27)) | Есептеу, репозиторийлер және ViewModel | `SplitCalculator`, `DebtCalculator`, `CurrencyConverter`, `ExpenseRepositoryImpl`, `FriendRepositoryImpl`, ViewModel-дер, unit-тесттер |
 | 4-студент: ____________________ | Дизайн, Compose UI, UX | Экрандар, навигация, тақырып, үш тіл, көмекші мен нұсқаулық |
 
 ## 3. Архитектура
