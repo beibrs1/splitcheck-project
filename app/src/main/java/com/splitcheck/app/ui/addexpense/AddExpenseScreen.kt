@@ -1,11 +1,43 @@
 package com.splitcheck.app.ui.addexpense
 
+import com.splitcheck.app.ui.theme.OnHeroError
+import com.splitcheck.app.ui.theme.OnHero
+import com.splitcheck.app.ui.theme.HeroColor
+import com.splitcheck.app.ui.components.heroBackground
+import androidx.compose.ui.res.painterResource
+import com.splitcheck.app.ui.components.AppDialog
+import com.splitcheck.app.ui.friends.FriendsViewModel
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.remember
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.horizontalScroll
 import androidx.annotation.StringRes
 import com.splitcheck.app.domain.model.SplitError
 import androidx.compose.foundation.layout.PaddingValues
 import com.splitcheck.app.ui.common.personName
+import com.splitcheck.app.ui.theme.Accent
+import com.splitcheck.app.ui.theme.AmountStyles
 import com.splitcheck.app.ui.theme.CardSurface
-import com.splitcheck.app.ui.theme.Strong
+import com.splitcheck.app.ui.theme.Ink
+import com.splitcheck.app.ui.theme.InkSoft
+import com.splitcheck.app.ui.theme.Line
+import com.splitcheck.app.ui.theme.Negative
+import com.splitcheck.app.ui.theme.OnAccent
+import com.splitcheck.app.ui.theme.SectionLabel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -23,7 +55,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -51,7 +82,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -72,19 +105,9 @@ import com.splitcheck.app.ui.components.ErrorView
 import com.splitcheck.app.ui.components.LoadingView
 import com.splitcheck.app.ui.components.SoftCard
 import com.splitcheck.app.ui.components.color
-import com.splitcheck.app.ui.components.emoji
+import com.splitcheck.app.ui.components.icon
 import com.splitcheck.app.ui.components.readableWidth
 import com.splitcheck.app.ui.components.title
-import com.splitcheck.app.ui.theme.AmountStyles
-import com.splitcheck.app.ui.theme.Coral
-import com.splitcheck.app.ui.theme.Ink
-import com.splitcheck.app.ui.theme.InkSoft
-import com.splitcheck.app.ui.theme.Lime
-import com.splitcheck.app.ui.theme.Line
-import com.splitcheck.app.ui.theme.Night
-import com.splitcheck.app.ui.theme.SectionLabel
-import com.splitcheck.app.ui.theme.Violet
-import com.splitcheck.app.ui.theme.White
 
 @Composable
 fun AddExpenseScreen(expenseId: Long? = null, onBack: () -> Unit) {
@@ -95,13 +118,11 @@ fun AddExpenseScreen(expenseId: Long? = null, onBack: () -> Unit) {
 
     Column(
         Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding(),
+            .fillMaxSize(),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
-            Text(stringResource(R.string.add_title), style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth().background(HeroColor).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = OnHero) }
+            Text(stringResource(if (expenseId == null) R.string.add_title else R.string.add_edit_title), style = MaterialTheme.typography.titleLarge, color = OnHero)
         }
         when {
             state.isLoading -> LoadingView()
@@ -115,211 +136,242 @@ fun AddExpenseScreen(expenseId: Long? = null, onBack: () -> Unit) {
 @Composable
 private fun AddExpenseForm(state: AddExpenseUiState, viewModel: AddExpenseViewModel) {
     var currencySheet by rememberSaveable { mutableStateOf(false) }
-    val namesById = state.friends.associateBy { it.id }
+    var friendDialog by rememberSaveable { mutableStateOf(false) }
+    var moreOpen by rememberSaveable { mutableStateOf(state.splitMode != SplitMode.EQUAL) }
+    val amountFocus = remember { FocusRequester() }
+    val categoryTitle = stringResource(state.category.title)
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp)
-            .navigationBarsPadding()
-            .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        SoftCard(Modifier.readableWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                BasicTextField(
-                    value = state.amountText,
-                    onValueChange = viewModel::onAmountChange,
-                    textStyle = AmountStyles.Input.copy(color = if (state.amountError) Coral else Ink),
-                    cursorBrush = SolidColor(Violet),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                    modifier = Modifier.weight(1f),
-                    decorationBox = { inner ->
-                        if (state.amountText.isEmpty()) {
-                            Text(stringResource(R.string.add_amount_hint), style = AmountStyles.Input, color = Line)
-                        }
-                        inner()
-                    },
-                )
-                CurrencyChip(state.currency, onClick = { currencySheet = true })
+    // Новая трата начинается с суммы: клавиатура уже открыта.
+    LaunchedEffect(Unit) { if (state.editingExpenseId == null && state.amountText.isEmpty()) amountFocus.requestFocus() }
+    LaunchedEffect(state.splitError) { if (state.splitError != null) moreOpen = true }
+
+    // Друг, добавленный прямо отсюда, сразу участвует в этой трате.
+    var knownIds by remember { mutableStateOf(state.friends.map { it.id }.toSet()) }
+    LaunchedEffect(state.friends) {
+        val ids = state.friends.map { it.id }.toSet()
+        (ids - knownIds).filter { it !in state.participantIds }.forEach(viewModel::onParticipantToggle)
+        knownIds = ids
+    }
+
+    Column(Modifier.fillMaxSize().imePadding()) {
+        // Сумма в шапке остаётся на виду, пока форма прокручивается.
+        Column(Modifier.fillMaxWidth().clipToBounds().heroBackground()) {
+            Column(Modifier.readableWidth().padding(start = 22.dp, end = 18.dp, top = 4.dp, bottom = 20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BasicTextField(
+                        value = state.amountText,
+                        onValueChange = viewModel::onAmountChange,
+                        textStyle = AmountStyles.Input.copy(color = if (state.amountError) OnHeroError else OnHero),
+                        cursorBrush = SolidColor(OnHero),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+                        modifier = Modifier.weight(1f).focusRequester(amountFocus),
+                        decorationBox = { inner ->
+                            if (state.amountText.isEmpty()) {
+                                Text(stringResource(R.string.add_amount_hint), style = AmountStyles.Input, color = OnHero.copy(alpha = 0.5f))
+                            }
+                            inner()
+                        },
+                    )
+                    CurrencyChip(state.currency, onClick = { currencySheet = true }, background = OnHero.copy(alpha = 0.18f), content = OnHero)
+                }
+                if (state.amountError) {
+                    Text(stringResource(R.string.add_amount_error), color = OnHeroError, style = MaterialTheme.typography.bodySmall)
+                }
             }
-            if (state.amountError) {
-                Text(stringResource(R.string.add_amount_error), color = Coral, style = MaterialTheme.typography.bodySmall)
-            }
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = state.title,
-                onValueChange = viewModel::onTitleChange,
-                placeholder = { Text(stringResource(R.string.add_name)) },
-                isError = state.titleError,
-                supportingText = if (state.titleError) ({ Text(stringResource(R.string.add_name_error)) }) else null,
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Line, focusedBorderColor = Violet),
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp)
+                .padding(top = 14.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SoftCard(Modifier.readableWidth()) {
+                OutlinedTextField(
+                    value = state.title,
+                    onValueChange = viewModel::onTitleChange,
+                    placeholder = { Text(stringResource(R.string.add_name), maxLines = 1) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Line, focusedBorderColor = Accent),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
-        SoftCard(Modifier.readableWidth()) {
-            Text(stringResource(R.string.add_category), style = SectionLabel)
-            Spacer(Modifier.height(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.readableWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Category.entries.forEach { category ->
                     CategoryChip(category, selected = category == state.category) { viewModel.onCategoryChange(category) }
                 }
             }
-        }
 
-        SoftCard(Modifier.readableWidth()) {
-            Text(stringResource(R.string.add_tip_title), style = SectionLabel)
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("0", "10", "15").forEach { pct ->
-                    val selected = state.tipPercentText == pct
-                    Button(
-                        onClick = { viewModel.onTipPercentChange(pct) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (selected) Violet else MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = if (selected) White else Ink,
-                        ),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(if (pct == "0") stringResource(R.string.add_tip_none) else "+$pct%")
+            SoftCard(Modifier.readableWidth()) {
+                Text(stringResource(R.string.add_payer), style = SectionLabel)
+                Spacer(Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    state.friends.forEach { friend ->
+                        PersonChip(friend, selected = friend.id == state.payerId) { viewModel.onPayerChange(friend.id) }
                     }
                 }
-            }
-            if (state.finalAmount != null && state.tipPercentText != "0") {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.add_total_with_tip, MoneyFormatter.format(state.finalAmount, state.currency)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Violet,
-                )
-            }
-        }
-
-        SoftCard(Modifier.readableWidth()) {
-            Text(stringResource(R.string.add_payer), style = SectionLabel)
-            Spacer(Modifier.height(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.friends.forEach { friend ->
-                    PersonChip(friend, selected = friend.id == state.payerId) { viewModel.onPayerChange(friend.id) }
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            Text(stringResource(R.string.add_participants), style = SectionLabel)
-            Spacer(Modifier.height(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.friends.forEach { friend ->
-                    PersonChip(friend, selected = friend.id in state.participantIds) { viewModel.onParticipantToggle(friend.id) }
-                }
-            }
-            if (state.participantsError) {
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.add_participants_error), color = Coral, style = MaterialTheme.typography.bodySmall)
-            }
-            if (state.friends.size == 1) {
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.add_only_me), color = InkSoft, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-
-        SoftCard(Modifier.readableWidth()) {
-            Text(stringResource(R.string.add_split_mode), style = SectionLabel)
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SplitMode.entries.forEach { mode ->
-                    val selected = state.splitMode == mode
-                    Button(
-                        onClick = { viewModel.onSplitModeChange(mode) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (selected) Violet else MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = if (selected) White else Ink,
-                        ),
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(mode.label), maxLines = 1)
-                    }
-                }
-            }
-            if (state.splitMode != SplitMode.EQUAL) {
-                val suffix = when (state.splitMode) {
-                    SplitMode.EXACT -> MoneyFormatter.symbol(state.currency)
-                    SplitMode.PERCENTAGE -> "%"
-                    else -> "×"
-                }
-                state.friends.filter { it.id in state.participantIds }.forEach { friend ->
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(personName(friend.name), size = 30.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(personName(friend.name), modifier = Modifier.weight(1f), maxLines = 1)
-                        OutlinedTextField(
-                            value = state.customInputs[friend.id].orEmpty(),
-                            onValueChange = { viewModel.onCustomInputChange(friend.id, it) },
-                            placeholder = { Text(if (state.splitMode == SplitMode.PARTS) "1" else "0") },
-                            suffix = { Text(suffix) },
-                            singleLine = true,
-                            isError = state.customError,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.width(140.dp),
+                Spacer(Modifier.height(20.dp))
+                Text(stringResource(R.string.add_participants), style = SectionLabel)
+                Spacer(Modifier.height(10.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    state.friends.forEach { friend ->
+                        ParticipantTile(
+                            name = personName(friend.name),
+                            amount = state.preview.firstOrNull { it.friendId == friend.id }?.let { MoneyFormatter.format(it.amount, state.currency) },
+                            selected = friend.id in state.participantIds,
+                            onClick = { viewModel.onParticipantToggle(friend.id) },
                         )
                     }
+                    AddFriendTile(onClick = { friendDialog = true })
+                }
+                if (state.participantsError) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.add_participants_error), color = Negative, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            state.splitError?.let { error ->
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(error.message), color = Coral, style = MaterialTheme.typography.bodySmall)
-            }
-        }
 
-        AnimatedVisibility(state.preview.isNotEmpty(), modifier = Modifier.readableWidth()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Violet.copy(alpha = 0.08f), RoundedCornerShape(26.dp))
-                    .padding(20.dp),
-            ) {
-                Text(stringResource(R.string.add_preview), style = SectionLabel)
-                Spacer(Modifier.height(6.dp))
-                state.preview.forEach { share ->
-                    val name = personName(namesById[share.friendId]?.name.orEmpty())
-                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(name, size = 30.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(name, modifier = Modifier.weight(1f))
-                        Text(MoneyFormatter.format(share.amount, state.currency), style = AmountStyles.Row)
+            SoftCard(Modifier.readableWidth()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button) { moreOpen = !moreOpen }
+                        .heightIn(min = 40.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.add_more), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Icon(
+                        if (moreOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = InkSoft,
+                    )
+                }
+                AnimatedVisibility(moreOpen) {
+                    Column {
+                        Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.add_tip_title), style = SectionLabel)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("0", "10", "15").forEach { pct ->
+                            val selected = state.tipPercentText == pct
+                            Button(
+                                onClick = { viewModel.onTipPercentChange(pct) },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (selected) Accent else MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = if (selected) OnAccent else Ink,
+                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(if (pct == "0") stringResource(R.string.add_tip_none) else "+$pct%", maxLines = 1)
+                            }
+                        }
+                    }
+                    if (state.finalAmount != null && state.tipPercentText != "0") {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            stringResource(R.string.add_total_with_tip, MoneyFormatter.format(state.finalAmount, state.currency)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Accent,
+                        )
+                    }
+                        Spacer(Modifier.height(20.dp))
+                    Text(stringResource(R.string.add_split_mode), style = SectionLabel)
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        maxItemsInEachRow = if (LocalConfiguration.current.screenWidthDp < 380) 2 else 4,
+                    ) {
+                        SplitMode.entries.forEach { mode ->
+                            val selected = state.splitMode == mode
+                            Button(
+                                onClick = { viewModel.onSplitModeChange(mode) },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (selected) Accent else MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = if (selected) OnAccent else Ink,
+                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(stringResource(mode.label), maxLines = 1)
+                            }
+                        }
+                    }
+                    if (state.splitMode != SplitMode.EQUAL) {
+                        val suffix = when (state.splitMode) {
+                            SplitMode.EXACT -> MoneyFormatter.symbol(state.currency)
+                            SplitMode.PERCENTAGE -> "%"
+                            else -> "×"
+                        }
+                        state.friends.filter { it.id in state.participantIds }.forEach { friend ->
+                            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Avatar(personName(friend.name), size = 30.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Text(personName(friend.name), modifier = Modifier.weight(1f), maxLines = 1)
+                                OutlinedTextField(
+                                    value = state.customInputs[friend.id].orEmpty(),
+                                    onValueChange = { viewModel.onCustomInputChange(friend.id, it) },
+                                    placeholder = { Text(if (state.splitMode == SplitMode.PARTS) "1" else "0") },
+                                    suffix = { Text(suffix) },
+                                    singleLine = true,
+                                    isError = state.customError,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier.width(140.dp),
+                                )
+                            }
+                        }
+                    }
+                    state.splitError?.let { error ->
+                        Spacer(Modifier.height(8.dp))
+                        Text(stringResource(error.message), color = Negative, style = MaterialTheme.typography.bodySmall)
+                    }
                     }
                 }
             }
         }
 
-        if (state.saveFailed) {
-            Text(stringResource(R.string.add_save_error), color = Coral, modifier = Modifier.readableWidth(), textAlign = TextAlign.Center)
-        }
-
-        Button(
-            onClick = viewModel::save,
-            enabled = !state.isSaving,
-            colors = ButtonDefaults.buttonColors(containerColor = Strong, contentColor = Lime),
-            shape = RoundedCornerShape(22.dp),
-            modifier = Modifier.readableWidth().height(60.dp),
-        ) {
-            if (state.isSaving) {
-                CircularProgressIndicator(color = Lime, strokeWidth = 2.dp, modifier = Modifier.width(22.dp).height(22.dp))
-            } else {
-                Text(stringResource(R.string.add_save), style = MaterialTheme.typography.titleMedium)
+        // Кнопка всегда видна над клавиатурой: не нужно листать форму до конца.
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp).navigationBarsPadding()) {
+            if (state.saveFailed) {
+                Text(stringResource(R.string.add_save_error), color = Negative, modifier = Modifier.readableWidth().padding(bottom = 6.dp), textAlign = TextAlign.Center)
+            }
+            Button(
+                onClick = {
+                    if (state.title.isBlank()) viewModel.onTitleChange(categoryTitle)
+                    viewModel.save()
+                },
+                enabled = !state.isSaving,
+                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.readableWidth().height(56.dp),
+            ) {
+                if (state.isSaving) {
+                    CircularProgressIndicator(color = Accent, strokeWidth = 2.dp, modifier = Modifier.width(22.dp).height(22.dp))
+                } else {
+                    Text(
+                        state.finalAmount?.let { stringResource(R.string.add_save_amount, MoneyFormatter.format(it, state.currency)) }
+                            ?: stringResource(R.string.add_save),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
+
+    if (friendDialog) AddFriendDialog(onDismiss = { friendDialog = false })
 
     if (currencySheet) {
         CurrencySheet(
@@ -334,39 +386,128 @@ private fun AddExpenseForm(state: AddExpenseUiState, viewModel: AddExpenseViewMo
     }
 }
 
+/** Участник и его доля рядом: сразу видно, кто сколько платит. */
+@Composable
+private fun ParticipantTile(name: String, amount: String?, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .width(76.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box {
+            Avatar(name, size = 52.dp, modifier = Modifier.alpha(if (selected) 1f else 0.35f))
+            if (selected) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).size(20.dp).background(Accent, CircleShape).border(2.dp, CardSurface, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Check, contentDescription = null, tint = OnAccent, modifier = Modifier.size(12.dp)) }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            name,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) Ink else InkSoft,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(if (selected) amount ?: "—" else "—", style = AmountStyles.Small, color = InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun AddFriendTile(onClick: () -> Unit) {
+    Column(
+        Modifier
+            .width(76.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(52.dp).background(Accent.copy(alpha = 0.10f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Add, contentDescription = null, tint = Accent)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.add_friend), style = MaterialTheme.typography.labelLarge, color = Accent, maxLines = 1)
+    }
+}
+
+@Composable
+private fun AddFriendDialog(onDismiss: () -> Unit) {
+    val viewModel = appViewModel { FriendsViewModel(it.friendRepository, it.expenseRepository, it.ratesRepository, it.settingsRepository) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val focus = remember { FocusRequester() }
+    val submit = {
+        val valid = state.newName.isNotBlank()
+        viewModel.addFriend()
+        if (valid) onDismiss()
+    }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.add_friend_title)) },
+        text = {
+            OutlinedTextField(
+                value = state.newName,
+                onValueChange = viewModel::onNameChange,
+                placeholder = { Text(stringResource(R.string.friends_name)) },
+                isError = state.nameError,
+                supportingText = if (state.nameError) ({ Text(stringResource(R.string.friends_name_error)) }) else null,
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        },
+        confirmButton = { TextButton(onClick = submit) { Text(stringResource(R.string.friends_add), fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
 @Composable
 private fun CategoryChip(category: Category, selected: Boolean, onClick: () -> Unit) {
-    val background by animateColorAsState(if (selected) category.color.copy(alpha = 0.18f) else CardSurface, label = "cat")
+    val background by animateColorAsState(if (selected) Accent else CardSurface, label = "cat")
     Row(
         Modifier
             .clip(RoundedCornerShape(16.dp))
             .background(background)
-            .border(1.5.dp, if (selected) category.color else Line, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(category.emoji)
+        Icon(painterResource(category.icon), contentDescription = null, tint = if (selected) OnAccent else category.color, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
-        Text(stringResource(category.title), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = Ink)
+        Text(stringResource(category.title), fontWeight = FontWeight.Medium, color = if (selected) OnAccent else Ink)
     }
 }
 
 @Composable
 private fun PersonChip(friend: Friend, selected: Boolean, onClick: () -> Unit) {
-    val background by animateColorAsState(if (selected) Strong else CardSurface, label = "person")
+    val background by animateColorAsState(if (selected) Accent else CardSurface, label = "person")
     Row(
         Modifier
             .clip(CircleShape)
             .background(background)
-            .border(1.5.dp, if (selected) Strong else Line, CircleShape)
-            .clickable(onClick = onClick)
-            .padding(start = 4.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+            .border(1.5.dp, if (selected) Accent else Line, CircleShape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(personName(friend.name), size = 30.dp, highlighted = selected)
+        if (selected) {
+            Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Check, contentDescription = null, tint = OnAccent, modifier = Modifier.size(20.dp))
+            }
+        } else {
+            Avatar(personName(friend.name), size = 30.dp)
+        }
         Spacer(Modifier.width(8.dp))
-        Text(personName(friend.name), color = if (selected) White else Ink, fontWeight = FontWeight.SemiBold)
+        Text(personName(friend.name), color = if (selected) OnAccent else Ink, fontWeight = FontWeight.SemiBold)
     }
 }
 
